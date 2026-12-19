@@ -1370,6 +1370,24 @@ input[type="checkbox"] {
 .accounts .toast {
   margin: 0 0 1rem;
 }
+.accounts .tiktok-diagnostic {
+  display: grid;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.tiktok-diagnostic > strong {
+  font-size: 1rem;
+}
+.tiktok-diagnostic ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+.tiktok-diagnostic .secret-checks {
+  border-top: 1px solid var(--line);
+  padding-top: 0.55rem;
+  margin-top: 0.25rem;
+}
 
 /* Floating Studio Navigation Dock */
 .nav {

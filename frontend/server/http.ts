@@ -20,6 +20,7 @@ import {
 } from "./videos.js";
 import { creatorInfo } from "./publish.js";
 import { boards, ProviderError } from "./providers.js";
+import { TikTokDiagnostic } from "./tiktokDiagnostic.js";
 import { sql } from "./db.js";
 import { defaults, type Preferences } from "../src/types.js";
 
@@ -92,11 +93,13 @@ export async function handle(request: Request): Promise<Response> {
   if (method === "GET" && route.startsWith("/api/oauth/")) {
     const parsed = network.safeParse(route.slice("/api/oauth/".length));
     if (!parsed.success) return json({ error: "Rede inválida." }, 404);
+    const diagnostic =
+      parsed.data === "tiktok" ? new TikTokDiagnostic() : undefined;
     let result = "failed";
     try {
-      result = await finish(owner, parsed.data, query);
+      result = await finish(owner, parsed.data, query, diagnostic);
     } catch {
-      /* Never reflect authorization codes or provider errors. */
+      /* Never reflect the exception or raw provider response. */
     }
     // Pinterest requires the registered callback not to issue another redirect.
     if (parsed.data === "pinterest") {
@@ -114,11 +117,15 @@ export async function handle(request: Request): Promise<Response> {
         { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } },
       );
     }
+    const detail =
+      diagnostic && (result === "failed" || result === "denied")
+        ? diagnostic.fragment(query)
+        : "";
     return new Response(null, {
       status: 303,
       headers: {
         ...headers,
-        Location: `/?oauth=${result}&network=${parsed.data}#/credenciais`,
+        Location: `/?oauth=${result}&network=${parsed.data}#/credenciais${detail}`,
       },
     });
   }

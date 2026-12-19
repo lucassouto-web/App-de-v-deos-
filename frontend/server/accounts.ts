@@ -13,6 +13,7 @@ import {
   type CredentialsPublicStatus,
 } from "../src/types.js";
 import { sql } from "./db.js";
+import type { TikTokDiagnostic } from "./tiktokDiagnostic.js";
 import {
   authorizationUrl,
   configured,
@@ -100,6 +101,7 @@ export async function finish(
   owner: string,
   network: Network,
   query: URLSearchParams,
+  diagnostic?: TikTokDiagnostic,
 ) {
   const state = query.get("state");
   if (!state || state.length !== 43) return "invalid";
@@ -109,8 +111,23 @@ export async function finish(
     [owner, network, hash(state)],
   );
   if (!attempt) return "invalid";
-  if (query.has("error") || query.has("error_reason")) return "denied";
-  if (!configured(network)) return "unconfigured";
+  if (query.has("error") || query.has("error_reason")) {
+    diagnostic?.begin("authorization");
+    diagnostic?.capture({
+      error: query.get("error"),
+      log_id: query.get("log_id"),
+    });
+    return "denied";
+  }
+  if (!configured(network)) {
+    // Credentials may have changed after login started. Do not send an
+    // empty secret to TikTok, but explain the failed exchange precondition.
+    if (diagnostic && !process.env.TIKTOK_CLIENT_SECRET?.trim()) {
+      diagnostic.begin("token");
+      return "failed";
+    }
+    return "unconfigured";
+  }
   const code = query.get("code");
   if (!code || code.length > 4096) return "invalid";
   const account = await exchange(
@@ -118,7 +135,9 @@ export async function finish(
     callback(network),
     code,
     attempt.verifier,
+    diagnostic,
   );
+  if (diagnostic) diagnostic.stage = "save";
   await sql(
     `INSERT INTO social_accounts VALUES ($1,$2,$3,$4)
     ON CONFLICT (owner,network) DO UPDATE SET sealed=excluded.sealed, connection_id=excluded.connection_id`,
