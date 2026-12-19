@@ -1,6 +1,7 @@
 import type {
   CreatorInfo,
   CredentialsPublicStatus,
+  Profile,
   Publication,
   SocialNetwork,
   VideoAsset,
@@ -98,4 +99,8 @@ export function creatorInfo(): Promise<CreatorInfo> {
 
 export function getAuthUrl(network: SocialNetwork): Promise<{ url: string }> {
   return request(`/api/credentials?network=${network}`, { method: "POST" });
+}
+
+export function getProfile(): Promise<Profile> {
+  return request("/api/me");
 }

@@ -2,6 +2,10 @@
 
 `backend/src/index.ts` executa localmente os mesmos handlers de `frontend/server/http.ts` expostos pelas funções `frontend/api`. Fora de `/api/health`, a identidade verificada determina o dono de cada registro. A prévia da hospedagem não inicia OAuth nem usa os dados de produção. A identidade local é simulada.
 
+## Perfil e documentos legais
+
+`ProfilePage` (`#/perfil`) consulta `GET /api/me`, que devolve somente nome, e-mail e indicadores de prévia/identidade simulada da identidade verificada, sem o identificador interno. O login continua pelo Grok Build; o login com e-mail e senha aparece apenas como "Em breve". `PrivacyPage` (`#/privacidade`) e `TermsPage` (`#/termos`) são conteúdo estático, também ligados no rodapé de `Layout`. Se `server/videos.ts`, `jobs.ts` ou `accounts.ts` mudarem retenção, escopos ou cifragem, atualize o texto.
+
 ## Contas
 
 1. `CredentialsPage` consulta `GET /api/credentials`. O servidor informa o perfil, disponibilidade, referência opaca do vínculo e URI de retorno, sem segredos.

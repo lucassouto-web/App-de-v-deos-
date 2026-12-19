@@ -49,6 +49,13 @@ export interface CredentialsPublicStatus {
   needsReconnect: boolean;
 }
 
+export interface Profile {
+  name: string;
+  email: string;
+  preview: boolean;
+  simulated: boolean;
+}
+
 export interface CreatorInfo {
   name: string;
   privacy: string[];
