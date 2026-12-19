@@ -1,6 +1,7 @@
 import type {
   CreatorInfo,
   CredentialsPublicStatus,
+  Profile,
   Publication,
   SocialNetwork,
   VideoAsset,
@@ -124,4 +125,8 @@ export async function getAuthUrl(
     { method: "POST" },
   );
   return { url: loginUrl(network, url) };
+}
+
+export function getProfile(): Promise<Profile> {
+  return request("/api/me");
 }

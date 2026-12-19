@@ -263,3 +263,18 @@ test("a queued video is never posted to a replacement channel", async (t) => {
   assert.equal(publication.status, "failed");
   assert.match(publication.results[0].errorLog!, /alterada/);
 });
+
+test("profile exposes only name, email and environment flags, never the identifier", async () => {
+  const response = await local("/api/me");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  const body = (await response.json()) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(body).sort(), [
+    "email",
+    "name",
+    "preview",
+    "simulated",
+  ]);
+  assert.equal(typeof body.name, "string");
+  assert.equal(typeof body.email, "string");
+});

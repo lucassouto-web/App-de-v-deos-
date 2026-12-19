@@ -109,6 +109,13 @@ export async function handle(request: Request): Promise<Response> {
       case "DELETE /api/credentials":
         await disconnect(owner, network.parse(query.get("network")));
         return empty();
+      case "GET /api/me":
+        return json({
+          name: viewer.name,
+          email: viewer.email,
+          preview: viewer.stage === "preview",
+          simulated: viewer.simulated,
+        });
       case "GET /api/creator":
         return json(await creatorInfo(await getAccount(owner, "tiktok")));
       case "POST /api/upload":
