@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 import { disconnect, getAuthUrl, listCredentials } from "../api/client";
 import {
+  AlertIcon,
+  CheckMarkIcon,
+  CopyIcon,
+  ShieldCheckIcon,
+} from "../components/Icons";
+import { NetworkIcon } from "../components/NetworkIcon";
+import {
   NETWORK_LABELS,
   type CredentialsPublicStatus,
   type SocialNetwork,
 } from "../types";
-import { NetworkIcon } from "../components/NetworkIcon";
 
 const guide = {
   youtube: {
     provider: "Google",
+    subtitle: "Canal · YouTube Data API",
     console: "https://console.cloud.google.com/apis/credentials",
     info: "Selecione o canal e autorize a consulta e o envio de vídeos.",
     steps:
@@ -18,6 +25,7 @@ const guide = {
   },
   instagram: {
     provider: "Facebook",
+    subtitle: "Reels · Conta profissional Meta",
     console: "https://developers.facebook.com/apps/",
     info: "Para Reels, selecione uma só Página vinculada à conta profissional do Instagram.",
     steps:
@@ -26,6 +34,7 @@ const guide = {
   },
   tiktok: {
     provider: "TikTok",
+    subtitle: "Perfil · Content Posting API",
     console: "https://developers.tiktok.com/apps/",
     info: "Se o envio direto não estiver liberado, você pode concluir a postagem no TikTok.",
     steps:
@@ -37,18 +46,23 @@ const guide = {
 function Setup({ account }: { account: CredentialsPublicStatus }) {
   const [copy, setCopy] = useState("Copiar");
   const help = guide[account.network];
+
   async function copyUri() {
     try {
       await navigator.clipboard.writeText(account.redirectUri);
       setCopy("Copiado");
+      window.setTimeout(() => setCopy("Copiar"), 2400);
     } catch {
       setCopy("Selecione o endereço para copiar");
     }
   }
+
   return (
     <details className="setup">
       <summary>
-        {account.configured ? "Ver configuração" : "Como ativar o login"}
+        <span>
+          {account.configured ? "Ver configuração OAuth" : "Como ativar o login"}
+        </span>
       </summary>
       <ol>
         <li>
@@ -62,7 +76,8 @@ function Setup({ account }: { account: CredentialsPublicStatus }) {
           <div className="callback">
             <code>{account.redirectUri}</code>
             <button type="button" onClick={copyUri}>
-              {copy}
+              <CopyIcon />
+              <span>{copy}</span>
             </button>
           </div>
         </li>
@@ -84,11 +99,13 @@ function Setup({ account }: { account: CredentialsPublicStatus }) {
 
 export function CredentialsPage() {
   const [accounts, setAccounts] = useState<CredentialsPublicStatus[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<SocialNetwork | null>(null);
   const [error, setError] = useState("");
   const [result] = useState(() => new URLSearchParams(location.search));
   const network = accounts.find((a) => a.network === result.get("network"));
   const oauth = result.get("oauth");
+
   useEffect(() => {
     if (result.has("oauth"))
       history.replaceState(
@@ -100,7 +117,8 @@ export function CredentialsPage() {
       .then(setAccounts)
       .catch(() =>
         setError("Não foi possível carregar as contas. Atualize a página."),
-      );
+      )
+      .finally(() => setLoading(false));
   }, [result]);
 
   async function act(n: SocialNetwork, remove = false) {
@@ -130,64 +148,117 @@ export function CredentialsPage() {
     }
     setBusy(null);
   }
+
+  const connectedCount = accounts.filter((a) => a.connected).length;
+
   return (
     <main className="panel accounts">
-      <h2>Minhas contas</h2>
-      <p className="hint">
-        Faça login no site de cada rede. O PulsePost não recebe sua senha.
-      </p>
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">Conexões oficiais</span>
+          <h1>Minhas contas</h1>
+          <p className="hint">
+            Faça login no site oficial de cada rede. O PulsePost nunca recebe
+            sua senha.
+          </p>
+        </div>
+        <div className="trust-note">
+          <ShieldCheckIcon />
+          <span>
+            {loading
+              ? "Verificando…"
+              : `${connectedCount} de ${accounts.length || 3} conectadas`}
+          </span>
+        </div>
+      </div>
+
       {error && (
         <p className="toast error" role="alert">
-          {error}
+          <AlertIcon />
+          <span>{error}</span>
         </p>
       )}
+
       {network &&
         oauth &&
         (oauth === "connected" ? (
           network.connected && (
             <p role="status" className="toast">
-              {NETWORK_LABELS[network.network]} conectado com sucesso.
+              <CheckMarkIcon />
+              <span>
+                {NETWORK_LABELS[network.network]} conectado com sucesso.
+              </span>
             </p>
           )
         ) : (
           <p className="toast error" role="alert">
-            {oauth === "denied"
-              ? "Autorização cancelada."
-              : oauth === "invalid"
-                ? "A solicitação expirou ou já foi usada. Conecte novamente."
-                : `Não foi possível conectar. ${guide[network.network].info} Confira as permissões e tente novamente.`}
+            <AlertIcon />
+            <span>
+              {oauth === "denied"
+                ? "Autorização cancelada."
+                : oauth === "invalid"
+                  ? "A solicitação expirou ou já foi usada. Conecte novamente."
+                  : `Não foi possível conectar. ${guide[network.network].info} Confira as permissões e tente novamente.`}
+            </span>
           </p>
         ))}
-      {!accounts.length && !error && <p role="status">Carregando contas…</p>}
+
+      {loading && !error && (
+        <div className="cred-grid" role="status" aria-label="Carregando contas">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="cred-skeleton" aria-hidden="true" />
+          ))}
+        </div>
+      )}
+
       <div className="cred-grid">
         {accounts.map((account) => {
           const n = account.network;
           const help = guide[n];
+          const statusClass = account.needsReconnect
+            ? "status-manual_required"
+            : account.connected
+              ? account.canPublish
+                ? "status-sent"
+                : "status-manual_required"
+              : "status-pending";
+          const statusLabel = account.needsReconnect
+            ? "Reconectar"
+            : account.connected
+              ? account.canPublish
+                ? "Conectada"
+                : "Manual"
+              : account.configured
+                ? "Desconectada"
+                : "Falta configurar";
+
           return (
-            <article key={n} className="item">
-              <div className="row">
-                <NetworkIcon network={n} />
-                <h3>{NETWORK_LABELS[n]}</h3>
-                <span
-                  className={`badge ${account.connected ? "badge-ok" : "badge-pending"}`}
-                >
-                  {account.needsReconnect
-                    ? "Reconectar"
-                    : account.connected
-                      ? account.canPublish
-                        ? "Conectada"
-                        : "Manual"
-                      : account.configured
-                        ? "Desconectada"
-                        : "Falta configurar"}
+            <article key={n} className={`item cred-card cred-card-${n}`}>
+              <div className="cred-head">
+                <div className="cred-identity">
+                  <NetworkIcon network={n} size="lg" />
+                  <div>
+                    <h2>{NETWORK_LABELS[n]}</h2>
+                    <span className="cred-subtitle">{help.subtitle}</span>
+                  </div>
+                </div>
+                <span className={`status-tag ${statusClass}`}>
+                  <span className="status-dot" aria-hidden="true" />
+                  {statusLabel}
                 </span>
               </div>
-              <p>
-                {account.name && <strong>{account.name} · </strong>}
-                {help.info}
-              </p>
+
+              {account.name && (
+                <div className="connected-profile">
+                  <span className="connected-profile-label">Perfil ativo</span>
+                  <strong>{account.name}</strong>
+                </div>
+              )}
+
+              <p className="cred-desc">{help.info}</p>
+
               {account.configured && (
-                <div className="row">
+                <div className="row cred-actions">
                   <button
                     className="btn btn-primary"
                     disabled={!!busy}
@@ -210,6 +281,7 @@ export function CredentialsPage() {
                   )}
                 </div>
               )}
+
               <Setup account={account} />
             </article>
           );
