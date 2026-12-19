@@ -123,7 +123,9 @@ async function run(owner: string, job: Job, result: NetworkResult) {
   if (network === "tiktok" && options.manual) {
     return {
       status: "manual_required" as const,
-      manualInstructions: `Abra o TikTok ou tiktok.com/upload, selecione o vídeo original, confira a privacidade e publique. Legenda: ${details.caption}`,
+      manualInstructions: `Abra o TikTok ou tiktok.com/upload, selecione o vídeo original, confira a privacidade e publique.${
+        details.caption ? ` Legenda: ${details.caption}` : ""
+      }`,
     };
   }
   const account = await getAccount(

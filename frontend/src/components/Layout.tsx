@@ -77,7 +77,7 @@ export function Layout() {
       </header>
       {paused && (
         <p className="toast error" role="alert">
-          Fila pausada: {paused} Nova tentativa automática em instantes.
+          Fila pausada; o PulsePost tenta de novo sozinho. Motivo: {paused}
         </p>
       )}
       <Outlet />
