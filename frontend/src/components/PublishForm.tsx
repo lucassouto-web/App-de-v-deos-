@@ -26,6 +26,7 @@ interface Props {
 
 export function PublishForm({ video, duration, onPublished }: Props) {
   const [accounts, setAccounts] = useState<CredentialsPublicStatus[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [networks, setNetworks] = useState<SocialNetwork[]>([]);
   const [creator, setCreator] = useState<CreatorInfo | null>(null);
   const [manual, setManual] = useState(false);
@@ -37,8 +38,17 @@ export function PublishForm({ video, duration, onPublished }: Props) {
     accounts.some((a) => a.network === "tiktok" && a.canPublish);
   useEffect(() => {
     listCredentials()
-      .then(setAccounts)
-      .catch(() => setError("Não foi possível carregar as redes."));
+      .then((list) => {
+        setAccounts(list);
+        setLoaded(true);
+      })
+      .catch((e: unknown) =>
+        setError(
+          e instanceof Error
+            ? `Não foi possível carregar as redes. ${e.message}`
+            : "Não foi possível carregar as redes.",
+        ),
+      );
   }, []);
   useEffect(() => {
     let active = true;
@@ -62,6 +72,11 @@ export function PublishForm({ video, duration, onPublished }: Props) {
     event.preventDefault();
     if (!video || !duration || loading) return;
     const data = new FormData(event.currentTarget);
+    const when = schedule ? new Date(String(data.get("when"))) : null;
+    if (when && Number.isNaN(when.getTime())) {
+      setError("Escolha uma data e hora válidas para o agendamento.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -79,13 +94,15 @@ export function PublishForm({ video, duration, onPublished }: Props) {
         tiktokPrivacy: data.get("privacy")?.toString(),
         tiktokConsent: data.has("consent"),
         tiktokManual: manual,
-        scheduledAt: schedule
-          ? new Date(String(data.get("when"))).toISOString()
-          : null,
+        scheduledAt: when ? when.toISOString() : null,
       });
       onPublished(item);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao publicar.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Não foi possível criar a publicação. Tente novamente.",
+      );
     } finally {
       setLoading(false);
     }
@@ -103,6 +120,23 @@ export function PublishForm({ video, duration, onPublished }: Props) {
         </Link>
       </div>
       <form onSubmit={submit}>
+        {!loaded && !error && (
+          <p className="hint" role="status">
+            Carregando redes…
+          </p>
+        )}
+        {loaded && !accounts.some((a) => a.canPublish) && (
+          <p className="hint" role="note">
+            Nenhuma conta conectada para envio direto.{" "}
+            <Link to="/credenciais">Conecte uma conta</Link> ou use o TikTok
+            com publicação manual.
+          </p>
+        )}
+        {!video && (
+          <p className="hint" role="note">
+            Envie um vídeo para liberar a publicação.
+          </p>
+        )}
         <div className="destinations">
           {accounts.map(({ network: n, canPublish, name }) => (
             <label key={n}>
