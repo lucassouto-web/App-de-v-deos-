@@ -1,92 +1,58 @@
-# Video Publisher
+# PulsePost
 
-App de automação de publicações de vídeo para **Instagram**, **TikTok** e **YouTube**.
+Envie um vídeo uma vez, selecione os perfis e confirme a publicação. O login é feito nos sites oficiais. O PulsePost não pede senhas, códigos de autenticação nem tokens na interface.
 
-O usuário sobe o vídeo uma vez; o app enfileira e publica (ou agenda) em todas as redes configuradas.
+## Ativar as contas
 
-## Stack
+Abra **Contas → Como ativar o login**. Configure cada aplicativo no painel da plataforma e salve as credenciais **do aplicativo**, não da conta pessoal, em [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets). Não coloque valores no GitHub, no chat ou em variáveis `VITE_`. Cada rede pode ser habilitada separadamente.
 
-| Camada    | Tecnologia                                      |
-|-----------|-------------------------------------------------|
-| Frontend  | React + Vite + TypeScript (mobile-first, PT-BR) |
-| Backend   | Express + TypeScript                            |
-| Persistência | JSON local (`backend/data`) + arquivos em `uploads` |
-| Integrações | Adapters stubados (preencher chaves OAuth)    |
+| Rede e painel | Configuração | URI de redirecionamento exata |
+|---|---|---|
+| [YouTube / Google Cloud](https://console.cloud.google.com/apis/credentials) | Habilite a YouTube Data API v3 e configure o consentimento e os usuários de teste. Cliente OAuth Web: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`. | `https://pulsepost.apps.grok.bot/api/oauth/youtube` |
+| [Instagram / Meta](https://developers.facebook.com/apps/) | Facebook Login for Business. Em Configurações básicas, use o ID e o segredo do **app Meta** em `INSTAGRAM_CLIENT_ID` e `INSTAGRAM_CLIENT_SECRET`. Em Configurações do login, crie uma configuração de token de usuário e salve seu ID em `META_CONFIG_ID`. | `https://pulsepost.apps.grok.bot/api/oauth/instagram` |
+| [TikTok for Developers](https://developers.tiktok.com/apps/) | Login Kit Web + Content Posting API (Direct Post). Em App details, copie Client key para `TIKTOK_CLIENT_KEY` e Client secret para `TIKTOK_CLIENT_SECRET`. | `https://pulsepost.apps.grok.bot/api/oauth/tiktok` |
 
-## Árvore de pastas
+Atualize **Contas**, toque em **Entrar com…** e autorize no mesmo navegador em que abriu o app privado. Confira o perfil antes de publicar. Desconectar apaga o vínculo local, invalida o destino dos agendamentos existentes e pede ao Google ou ao TikTok que revogue o acesso. Na Meta, ou se a revogação falhar, remova o aplicativo também nas configurações da rede. Não é possível cancelar um envio já iniciado.
 
-```
-├── backend/
-│   ├── src/
-│   │   ├── adapters/          # YouTube, Instagram, TikTok (stubs)
-│   │   ├── routes/            # upload, fila, histórico, credenciais
-│   │   ├── services/          # fila, publisher, storage, credentials
-│   │   ├── types/
-│   │   ├── app.ts
-│   │   └── index.ts
-│   ├── data/                  # criado em runtime (gitignored)
-│   └── uploads/               # criado em runtime (gitignored)
-├── frontend/
-│   └── src/
-│       ├── api/
-│       ├── components/        # UploadPanel, QueueList, HistoryList…
-│       ├── pages/             # Home, Fila, Histórico, Credenciais
-│       └── styles/
-├── .env.example
-└── package.json
-```
+- **Google:** autorize `youtube.readonly` (canal e processamento) e `youtube.upload`. A visibilidade inicial é privada. O Google pode restringir uploads de projetos não auditados a vídeos privados. [Documentação](https://developers.google.com/youtube/v3/docs/videos/insert).
+- **Meta:** na configuração, inclua `instagram_basic`, `instagram_content_publish`, `pages_read_engagement`, `pages_show_list`. Autorize uma única Página ligada a uma conta profissional Business/Creator, com direito de publicar. Solicite a revisão/acesso avançado quando exigido. O [envio de Reels sem expor o vídeo por uma URL pública](https://developers.facebook.com/documentation/instagram-platform/content-publishing/resumable-uploads) usa Facebook Login for Business, não as chaves do produto Instagram Login.
+- **TikTok:** solicite `user.info.basic` e `video.publish`. A rede decide se libera publicação direta e quais públicos estão disponíveis. Apps não auditados têm restrições; uma ferramenta de uso pessoal pode não ser aprovada. Este fluxo atende vídeos não comerciais, com comentários, Dueto e Costurar desativados. Sem acesso, consulte a orientação manual no Histórico. [Diretrizes](https://developers.tiktok.com/doc/content-sharing-guidelines/).
 
-## Componentes principais
+## Limites desta versão
 
-1. **UploadPanel** — seleção de arquivo + preview do vídeo
-2. **PublishForm** — legenda, redes-alvo, agendamento opcional
-3. **QueueList** — fila de publicação (pendente / agendado / processando)
-4. **HistoryList** — histórico com status e logs de erro
-5. **CredentialsPage** — OAuth e tokens por rede (tela separada)
-6. **Adapters** — `YouTubeAdapter`, `InstagramAdapter`, `TikTokAdapter`
+MP4/MOV de até 64 MiB, enviados em partes de 3 MiB. Até 12 arquivos por usuário. Os arquivos não são servidos publicamente. A fila exclui o vídeo ao concluir ou cancelar. Arquivos abandonados expiram após 24 horas; arquivos enfileirados, 7 dias após o horário previsto. A limpeza ocorre na próxima execução da fila ou novo upload. O histórico mostra as últimas 100 publicações.
 
-## Como rodar localmente
+Agende para os próximos 30 dias. A versão hospedada processa uma rede por vez **com a página aberta e ativa**. Se o navegador suspender a aba, o processamento continua na próxima abertura e pode ocorrer depois do horário previsto. Não há cron externo. Uma conta alterada ou desconectada exige um novo envio; o app não redireciona agendamentos para outro perfil.
 
-```bash
-cp .env.example .env
+## Desenvolvimento local
+
+Node.js 22.12+ e npm. A identidade de desenvolvimento é fictícia e só é aceita em `localhost`, `127.0.0.1`, `[::1]` ou no host de `APP_ORIGIN`; não exponha o servidor local à internet. Sem credenciais aparecem as instruções de configuração. Não há sucesso simulado em produção.
+
+```sh
+cp .env.example backend/.env
 npm run install:all
 npm run dev
+# em outro terminal
+npm run build
+npm test            # o mesmo que npm test --prefix frontend
 ```
 
-- Frontend: http://localhost:5173  
-- Backend:  http://localhost:3001  
-- Health:  http://localhost:3001/api/health  
+Sem as chaves de uma rede, a aba Contas mostra quais variáveis faltam (somente os nomes) e o botão de login fica oculto; o TikTok continua disponível com publicação manual. As migrações em `frontend/migrations/` rodam sozinhas no PGlite local e, em produção, no `npm run build` quando há `DATABASE_URL`. Para recomeçar o banco local, pare o servidor e apague `backend/.pglite/`.
 
-Preencha as chaves no `.env` e/ou na tela **Credenciais**. As integrações estão stubadas: retornam sucesso simulado até você implementar as chamadas reais das APIs.
+Interface: `http://localhost:5173`. A API local escuta em `127.0.0.1:3001`; o Vite encaminha `/api`. Para OAuth local, cadastre a URI exibida em Contas se o provedor aceitar localhost. Em produção, publique a pasta `frontend/` com identidade privada e Postgres. Se o domínio mudar, atualize a origem em `frontend/server/accounts.ts` e os três cadastros.
 
-## APIs (visão geral)
+```text
+backend/src/index.ts     servidor e temporizador locais
+frontend/
+  api/                   funções HTTP publicadas, incluindo oauth/
+  cursor/                identidade verificada da hospedagem
+  migrations/            esquema de contas, vídeos e fila
+  scripts/               migrações de produção
+  server/                lógica compartilhada pelo servidor local e pelas funções
+  src/                   React, cliente HTTP, telas e estilos
+  test/                  testes sem contas ou publicações reais
+docs/COMPONENTES.md       fluxo e rotas
+docs/SEGURANCA.md         ameaças, correções e riscos aceitos
+```
 
-| Rede       | API                         | Observação                                      |
-|------------|-----------------------------|-------------------------------------------------|
-| YouTube    | Data API v3                 | Upload direto de vídeo                          |
-| Instagram  | Graph API (Reels)           | Requer app Meta aprovado + conta Business/Creator |
-| TikTok     | Content Posting API         | Onde restringir → orientação de publicação manual |
-
-## Rotas do backend
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| `GET`  | `/api/health` | Saúde do serviço |
-| `POST` | `/api/upload` | Upload de vídeo |
-| `GET`  | `/api/publications` | Histórico |
-| `POST` | `/api/publications` | Criar publicação (agora ou agendada) |
-| `GET`  | `/api/queue` | Itens da fila |
-| `DELETE` | `/api/queue/:id` | Remover da fila |
-| `GET`  | `/api/credentials` | Status das credenciais (sem secrets) |
-| `PUT`  | `/api/credentials/:network` | Salvar client id/secret / tokens |
-| `GET`  | `/api/credentials/:network/auth-url` | URL OAuth (stub) |
-| `GET`  | `/api/credentials/:network/callback` | Callback OAuth (stub) |
-
-## Próximos passos (para você)
-
-1. Criar apps nas consoles Google / Meta / TikTok  
-2. Preencher `.env` e concluir OAuth na tela Credenciais  
-3. Trocar os stubs em `backend/src/adapters/*` pelas chamadas reais  
-4. Em produção: persistência (Postgres), fila (Bull/Redis) e armazenamento de mídia (S3)
-
-**Deploy não está incluído neste esqueleto.**
+O banco local usa `backend/.pglite/`. Os dados fictícios do esqueleto em JSON não são importados. Veja [componentes e rotas](docs/COMPONENTES.md), [segurança](docs/SEGURANCA.md) e o roadmap em [oportunidades](docs/OPORTUNIDADES.md).

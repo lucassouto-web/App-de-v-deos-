@@ -13,9 +13,6 @@ export interface VideoAsset {
   originalName: string;
   mimeType: string;
   size: number;
-  path: string;
-  url: string;
-  createdAt: string;
 }
 
 export interface NetworkResult {
@@ -43,12 +40,28 @@ export interface Publication {
 
 export interface CredentialsPublicStatus {
   network: SocialNetwork;
-  hasClientId: boolean;
-  hasClientSecret: boolean;
-  hasAccessToken: boolean;
+  configured: boolean;
+  /** Names of the server environment variables still missing; never values. */
+  missingKeys: string[];
   connected: boolean;
-  updatedAt: string | null;
-  notes: string;
+  canPublish: boolean;
+  name: string | null;
+  connectionId: string | null;
+  redirectUri: string;
+  needsReconnect: boolean;
+}
+
+export interface Profile {
+  name: string;
+  email: string;
+  preview: boolean;
+  simulated: boolean;
+}
+
+export interface CreatorInfo {
+  name: string;
+  privacy: string[];
+  maxDuration: number;
 }
 
 export const NETWORK_LABELS: Record<SocialNetwork, string> = {
