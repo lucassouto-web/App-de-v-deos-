@@ -52,4 +52,4 @@ frontend/
 docs/COMPONENTES.md       fluxo e rotas
 ```
 
-O banco local usa `backend/.pglite/`. Os dados fictícios do esqueleto em JSON não são importados. Veja [componentes e rotas](docs/COMPONENTES.md).
+O banco local usa `backend/.pglite/`. Os dados fictícios do esqueleto em JSON não são importados. Veja [componentes e rotas](docs/COMPONENTES.md). O roadmap priorizado, sem implementação, está em [oportunidades](docs/OPORTUNIDADES.md).
