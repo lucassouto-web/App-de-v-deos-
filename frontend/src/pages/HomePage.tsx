@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PublishForm } from "../components/PublishForm";
 import { UploadPanel } from "../components/UploadPanel";
-import { processQueue } from "../api/client";
+import { discardUpload, requestQueueRun } from "../api/client";
 import type { Publication, VideoAsset } from "../types";
 
 export function HomePage() {
@@ -10,11 +10,20 @@ export function HomePage() {
   const [video, setVideo] = useState<VideoAsset | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
+  const unpublished = useRef<string | null>(null);
   useEffect(
     () => () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     },
     [previewUrl],
+  );
+  // Leaving the page loses the upload reference, so free its server slot.
+  useEffect(
+    () => () => {
+      if (unpublished.current) discardUpload(unpublished.current);
+      unpublished.current = null;
+    },
+    [],
   );
 
   function onUploaded(
@@ -22,18 +31,20 @@ export function HomePage() {
     localUrl: string | null,
     seconds: number,
   ) {
+    if (unpublished.current && unpublished.current !== next?.id)
+      discardUpload(unpublished.current);
+    unpublished.current = next?.id ?? null;
     setDuration(seconds);
     setVideo(next);
     setPreviewUrl(localUrl);
   }
 
   function onPublished(publication: Publication) {
+    unpublished.current = null;
     if (publication.status === "scheduled") {
       navigate("/fila");
     } else {
-      void processQueue().catch(() => {
-        /* Layout retries pending jobs. */
-      });
+      requestQueueRun();
       navigate("/historico");
     }
   }

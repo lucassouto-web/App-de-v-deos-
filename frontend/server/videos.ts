@@ -83,6 +83,27 @@ export async function appendPart(
     );
 }
 
+// Lets the browser resume after a part whose response was lost.
+export async function uploadStatus(owner: string, query: URLSearchParams) {
+  const [video] = await sql<{ received: number; size: number }>(
+    "SELECT received,size FROM videos WHERE owner=$1 AND id=$2 AND expires_at>now()",
+    [owner, z.uuid().parse(query.get("id"))],
+  );
+  if (!video)
+    throw new InputError("Envio expirado ou removido. Selecione o arquivo novamente.");
+  return { received: video.received, size: video.size };
+}
+
+// Frees the slot of an upload that was abandoned or replaced. Queued videos are
+// removed only through the queue.
+export async function discardVideo(owner: string, query: URLSearchParams) {
+  await sql(
+    `DELETE FROM videos v WHERE owner=$1 AND id=$2 AND NOT EXISTS (
+      SELECT 1 FROM publications p WHERE p.owner=$1 AND p.video_id=v.id)`,
+    [owner, z.uuid().parse(query.get("id"))],
+  );
+}
+
 export async function readVideo(owner: string, id: string) {
   const [video] = await sql<{ mime: string; size: number }>(
     "SELECT mime,size FROM videos WHERE owner=$1 AND id=$2 AND received=size",

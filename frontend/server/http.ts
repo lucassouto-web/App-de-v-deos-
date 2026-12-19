@@ -10,7 +10,12 @@ import {
   statuses,
 } from "./accounts.ts";
 import { cancel, enqueue, list, tick } from "./jobs.ts";
-import { appendPart, createVideo } from "./videos.ts";
+import {
+  appendPart,
+  createVideo,
+  discardVideo,
+  uploadStatus,
+} from "./videos.ts";
 import { creatorInfo } from "./publish.ts";
 import { ProviderError } from "./providers.ts";
 
@@ -96,8 +101,13 @@ export async function handle(request: Request): Promise<Response> {
         return json(await creatorInfo(await getAccount(owner, "tiktok")));
       case "POST /api/upload":
         return json(await createVideo(owner, await body(request)), 201);
+      case "GET /api/upload":
+        return json(await uploadStatus(owner, query));
       case "PUT /api/upload":
         await appendPart(owner, query, request);
+        return empty();
+      case "DELETE /api/upload":
+        await discardVideo(owner, query);
         return empty();
       case "GET /api/publications":
         return json(await list(owner, false));
@@ -106,8 +116,7 @@ export async function handle(request: Request): Promise<Response> {
       case "GET /api/queue":
         return json(await list(owner, true));
       case "POST /api/queue":
-        await tick(owner);
-        return empty();
+        return json(await tick(owner));
       case "DELETE /api/queue":
         await cancel(owner, query.get("id"));
         return empty();

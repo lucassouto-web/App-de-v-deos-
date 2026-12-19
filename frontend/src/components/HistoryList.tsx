@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { NETWORK_LABELS, type Publication } from "../types";
 import { StatusBadge } from "./StatusBadge";
 
@@ -7,7 +8,11 @@ interface Props {
 
 export function HistoryList({ items }: Props) {
   if (!items.length) {
-    return <p className="empty">Nenhuma publicação ainda.</p>;
+    return (
+      <p className="empty">
+        Nenhuma publicação ainda. <Link to="/">Envie seu primeiro vídeo</Link>.
+      </p>
+    );
   }
 
   return (

@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import { uploadVideo } from "../api/client";
+import { uploadVideo, videoMime } from "../api/client";
 import type { VideoAsset } from "../types";
 import { VideoPreview } from "./VideoPreview";
 
@@ -16,20 +16,29 @@ interface Props {
 export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleFile(file: File | undefined) {
     if (!file || loading) return;
     onUploaded(null, null, 0);
-    if (
-      file.size > 64 * 1024 * 1024 ||
-      !["video/mp4", "video/quicktime"].includes(file.type)
-    ) {
-      setError("Selecione um MP4 ou MOV de até 64 MB.");
+    if (!["video/mp4", "video/quicktime"].includes(videoMime(file))) {
+      setError("Formato não suportado. Selecione um vídeo MP4 ou MOV.");
+      return;
+    }
+    if (file.size > 64 * 1024 * 1024) {
+      setError(
+        `Arquivo com ${(file.size / 1024 / 1024).toFixed(0)} MB. O limite é 64 MB.`,
+      );
+      return;
+    }
+    if (file.size < 12) {
+      setError("Arquivo vazio ou corrompido. Selecione outro vídeo.");
       return;
     }
     setError(null);
     setLoading(true);
+    setProgress(null);
     const localUrl = URL.createObjectURL(file);
     try {
       const duration = await new Promise<number>((resolve, reject) => {
@@ -41,14 +50,21 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
         probe.src = localUrl;
       });
       if (!Number.isFinite(duration) || duration <= 0)
-        throw new Error("Duração inválida.");
-      const uploaded = await uploadVideo(file);
+        throw new Error(
+          "Não foi possível ler a duração do vídeo. Exporte novamente em MP4 e tente outra vez.",
+        );
+      const uploaded = await uploadVideo(file, setProgress);
       onUploaded(uploaded, localUrl, duration);
     } catch (err) {
       URL.revokeObjectURL(localUrl);
-      setError(err instanceof Error ? err.message : "Falha no upload");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Falha no envio. Selecione o arquivo novamente.",
+      );
     } finally {
       setLoading(false);
+      setProgress(null);
     }
   }
 
@@ -84,13 +100,28 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
         />
         <div>
           <strong>
-            {loading ? "Enviando…" : "Toque ou solte o vídeo aqui"}
+            {loading
+              ? progress === null
+                ? "Preparando…"
+                : `Enviando… ${Math.floor(progress * 100)}%`
+              : "Toque ou solte o vídeo aqui"}
           </strong>
+          {loading && progress !== null && (
+            <progress
+              max={1}
+              value={progress}
+              aria-label="Progresso do envio"
+            />
+          )}
           <p>MP4 ou MOV · até 64 MB</p>
         </div>
       </label>
 
-      {error ? <div className="toast error">{error}</div> : null}
+      {error ? (
+        <div className="toast error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {previewUrl ? (
         <VideoPreview src={previewUrl} fileName={video?.originalName} />
