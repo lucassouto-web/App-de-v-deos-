@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { NETWORK_LABELS, type Publication } from "../types";
 import { ArrowRightIcon, HistoryEmptyArt } from "./Icons";
 import { NetworkIcon } from "./NetworkIcon";
+import { ManualActions } from "./ManualActions";
 import { StatusBadge } from "./StatusBadge";
 
 interface Props {
@@ -15,11 +16,11 @@ export function HistoryList({ items }: Props) {
         <HistoryEmptyArt />
         <h3>Nenhuma publicação ainda</h3>
         <p>
-          Quando você enviar seu primeiro vídeo, o status detalhado de cada rede
+          Quando você salvar a primeira publicação, o status detalhado de cada rede
           aparecerá aqui.
         </p>
         <Link to="/" className="btn btn-primary">
-          Publicar primeiro vídeo
+          Criar publicação
           <ArrowRightIcon />
         </Link>
       </div>
@@ -33,7 +34,7 @@ export function HistoryList({ items }: Props) {
           <div className="item-head">
             <div className="item-copy">
               <div className="item-title">
-                {item.title || "Vídeo sem título"}
+                {item.title || "Sem título"}
               </div>
               <div className="item-meta">
                 {new Date(item.createdAt).toLocaleString("pt-BR", {
@@ -73,6 +74,7 @@ export function HistoryList({ items }: Props) {
                       Concluir manualmente
                     </span>
                     <div>{result.manualInstructions}</div>
+                    <ManualActions title={item.title} caption={item.caption} targets={[result.network]} image={item.kind==="image"}/>
                   </div>
                 ) : null}
               </div>

@@ -23,9 +23,9 @@ export function QueueList({ items, onRemove, busyId }: Props) {
     return (
       <div className="empty-state">
         <QueueEmptyArt />
-        <h3>Nenhum vídeo na fila</h3>
+        <h3>Fila vazia</h3>
         <p>
-          Os vídeos agendados ou aguardando envio aparecem aqui em tempo real.
+          As publicações agendadas ou aguardando envio aparecem aqui em tempo real.
           Resultados ficam no{" "}
           <Link to="/historico">Histórico</Link>.
         </p>
@@ -44,7 +44,7 @@ export function QueueList({ items, onRemove, busyId }: Props) {
           <div className="item-head">
             <div className="item-copy">
               <div className="item-title">
-                {item.title || "Vídeo sem título"}
+                {item.title || "Sem título"}
               </div>
               <div className="item-schedule">
                 <CalendarIcon />

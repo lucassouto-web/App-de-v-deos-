@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { onQueueRunRequested, processQueue } from "../api/client";
-import { AlertIcon, ArrowRightIcon, BrandMark } from "./Icons";
+import { getPreferences, onQueueRunRequested, processQueue } from "../api/client";
+import { AlertIcon, BrandMark } from "./Icons";
 import { Nav } from "./Nav";
-import { NetworkIcon } from "./NetworkIcon";
+import { defaults } from "../types";
+import { blankDraft } from "../studio";
 
 const IDLE_MS = 10_000;
 const MAX_BACKOFF_MS = 120_000;
@@ -11,7 +12,17 @@ const MAX_BACKOFF_MS = 120_000;
 export function Layout() {
   const [paused, setPaused] = useState<string | null>(null);
   const { pathname } = useLocation();
-  const isHome = pathname === "/";
+  const [draft, setDraft] = useState(blankDraft);
+  const [pending, setPending] = useState(false);
+  const [settings, setSettings] = useState(defaults);
+  const [settingsError, setSettingsError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getPreferences().then(p => { if (active) setSettings(p); })
+      .catch(() => { if (active) setSettingsError(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => window.scrollTo(0,0), [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -70,64 +81,26 @@ export function Layout() {
 
   return (
     <div className="app-shell">
-      <header className={`masthead${isHome ? " masthead-home" : ""}`}>
+      <header className="masthead">
         <div className="masthead-bar">
           <Link to="/" className="brand-lockup" aria-label="PulsePost — Início">
-            <BrandMark size={isHome ? 44 : 36} />
+            <BrandMark size={40} />
             <div className="brand-text">
               <span className="brand">
                 Pulse<span>Post</span>
               </span>
-              {!isHome && (
-                <span className="brand-sub">Estúdio de publicação</span>
-              )}
             </div>
           </Link>
-
-          <div className="masthead-actions">
-            <Link to="/perfil" className="btn btn-secondary header-cta">
-              Perfil
-            </Link>
-            {isHome ? (
-              <Link to="/credenciais" className="btn btn-secondary header-cta">
-                Minhas contas
-              </Link>
-            ) : (
-              <Link to="/" className="btn btn-secondary header-cta">
-                Novo vídeo
-                <ArrowRightIcon />
-              </Link>
-            )}
-          </div>
+          <Nav />
+          <Link to="/perfil" className="profile-link" aria-label="Perfil e configurações">
+            <span className="avatar">
+              {settings.displayName ? settings.displayName.slice(0,1).toUpperCase() :
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>}
+            </span>
+            <span>{settings.displayName || "Perfil"}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+          </Link>
         </div>
-
-        {isHome && (
-          <div className="hero-stage">
-            <div className="hero-copy">
-              <h1 className="hero-title">
-                Um vídeo, <span>três redes.</span>
-              </h1>
-              <p className="hero-line">
-                Envie uma vez e publique direto no YouTube, Instagram e TikTok
-                com login oficial.
-              </p>
-            </div>
-            <div className="hero-platforms" aria-label="Plataformas suportadas">
-              <div className="platform-chip">
-                <NetworkIcon network="youtube" size="xs" />
-                <span>YouTube</span>
-              </div>
-              <div className="platform-chip">
-                <NetworkIcon network="instagram" size="xs" />
-                <span>Instagram</span>
-              </div>
-              <div className="platform-chip">
-                <NetworkIcon network="tiktok" size="xs" />
-                <span>TikTok</span>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
       {paused && (
@@ -140,7 +113,7 @@ export function Layout() {
       )}
 
       <div className="page-stage" key={pathname}>
-        <Outlet />
+        <Outlet context={{draft, setDraft, settings, setSettings: (value: typeof settings) => {setSettings(value); setSettingsError(false);}, settingsError, pending, setPending}} />
       </div>
 
       <footer className="app-footer">
@@ -151,7 +124,6 @@ export function Layout() {
         <Link to="/termos">Termos de Uso</Link>
       </footer>
 
-      <Nav />
     </div>
   );
 }

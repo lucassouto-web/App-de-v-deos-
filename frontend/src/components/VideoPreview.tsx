@@ -17,16 +17,19 @@ export function VideoPreview({
   fileName,
   size,
   duration,
+  image,
 }: {
   src: string;
   fileName?: string;
   size?: number;
   duration?: number;
+  image?: boolean;
 }) {
   return (
     <div className="preview-wrap">
       <div className="preview">
-        <video src={src} controls playsInline preload="metadata" />
+        {image ? <img src={src} alt={fileName || "Imagem selecionada"} /> :
+        <video src={src} controls playsInline preload="metadata" />}
       </div>
       {(fileName || size || duration) && (
         <div className="preview-meta">

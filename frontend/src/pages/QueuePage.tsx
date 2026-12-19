@@ -56,7 +56,7 @@ export function QueuePage() {
         </div>
         {items && items.length > 0 && (
           <span className="count-tag">
-            {items.length} {items.length === 1 ? "vídeo" : "vídeos"}
+            {items.length} {items.length === 1 ? "item" : "itens"}
           </span>
         )}
       </div>

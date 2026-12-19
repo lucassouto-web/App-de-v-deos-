@@ -4,11 +4,11 @@ export function PrivacyPage() {
   return (
     <LegalLayout
       title="Política de Privacidade"
-      intro="Explicamos quais dados o PulsePost usa para publicar seus vídeos no YouTube, Instagram e TikTok, por quanto tempo os guarda e como você pode controlá-los."
+      intro="Explicamos quais dados o PulsePost usa para publicar vídeos e imagens no YouTube, Instagram, TikTok e Pinterest, por quanto tempo os guarda e como você pode controlá-los."
     >
       <Section title="1. Quem somos">
         <p>
-          O PulsePost é um aplicativo privado de publicação de vídeos em várias
+          O PulsePost é um aplicativo privado de publicação de mídia em várias
           redes. O responsável pelo tratamento é quem opera esta instância do
           app. Para dúvidas ou pedidos sobre seus dados, fale com essa pessoa
           ou equipe pelo mesmo canal em que você recebeu acesso ao PulsePost.
@@ -27,11 +27,11 @@ export function PrivacyPage() {
             de renovação, nome do perfil ou canal e identificadores da conta.
           </li>
           <li>
-            <strong>Vídeos:</strong> o arquivo MP4 ou MOV que você envia, seu
+            <strong>Mídia:</strong> o arquivo MP4, MOV, JPG ou PNG que você envia, seu
             nome original, tipo e tamanho.
           </li>
           <li>
-            <strong>Publicações:</strong> título, legenda, redes escolhidas,
+            <strong>Preferências:</strong> nome de exibição, formato, assinatura, revisão e visibilidade inicial. Ficam na sua conta até serem substituídas ou restauradas e salvas no Perfil.</li><li><strong>Publicações:</strong> título, legenda, redes escolhidas,
             horário agendado, opções de privacidade, status por rede e
             mensagens de erro ou orientação manual.
           </li>
@@ -46,16 +46,16 @@ export function PrivacyPage() {
       <Section title="3. Para que usamos">
         <p>
           Apenas para executar o que você pede: identificar você no app,
-          conectar suas contas, guardar o vídeo até o envio, publicar no
+          conectar suas contas, guardar o arquivo até o envio, publicar no
           horário escolhido e mostrar o resultado no Histórico. Não vendemos
-          dados, não fazemos perfis de publicidade e não usamos seus vídeos
+          dados, não fazemos perfis de publicidade e não usamos seus arquivos
           para outros fins.
         </p>
       </Section>
 
       <Section title="4. Login nas redes e tokens">
         <p>
-          O login acontece nos sites oficiais do Google, da Meta e do TikTok.
+          O login acontece nos sites oficiais do Google, da Meta, do Pinterest e do TikTok.
           Você nunca digita a senha dessas redes no PulsePost. Pedimos somente
           as permissões necessárias:
         </p>
@@ -71,7 +71,7 @@ export function PrivacyPage() {
             para publicar Reels na conta profissional ligada à Página escolhida.
           </li>
           <li>
-            <strong>TikTok:</strong> <code>user.info.basic</code> e{" "}
+            <strong>Pinterest:</strong> user_accounts:read, boards:read, boards:write, pins:read e pins:write para identificar o perfil, listar pastas e criar Pins.</li><li><strong>TikTok:</strong> <code>user.info.basic</code> e{" "}
             <code>video.publish</code>.
           </li>
         </ul>
@@ -84,29 +84,29 @@ export function PrivacyPage() {
         </p>
         <p>
           Ao tocar em <strong>Desconectar</strong> em Contas, apagamos a
-          autorização guardada. Isso não revoga o acesso no provedor: para
+          autorização guardada. Tentamos também revogar o acesso no Google ou TikTok. Para
           encerrá-lo por completo, remova também o PulsePost nas configurações
-          de segurança do Google, da Meta ou do TikTok.
+          de segurança do Google, da Meta, do Pinterest ou do TikTok.
         </p>
       </Section>
 
       <Section title="5. Fila de publicação">
         <p>
-          Cada publicação vira um item na fila com seu vídeo, texto e destinos.
+          O rascunho fica na memória da aba. Compartilhar manualmente não envia o arquivo ao servidor. Ao salvar no histórico, agendar ou enviar, criamos um item na fila com o arquivo, texto e destinos.
           O envio é processado enquanto o PulsePost está aberto no seu
           navegador; se a aba for suspensa, o envio ocorre na próxima abertura,
           possivelmente depois do horário previsto. Você pode cancelar itens
-          ainda não iniciados; o cancelamento apaga o item e o vídeo.
+          ainda não iniciados; o cancelamento apaga o item e o arquivo.
         </p>
       </Section>
 
       <Section title="6. Por quanto tempo guardamos">
         <ul>
           <li>
-            <strong>Vídeo enviado e não publicado:</strong> expira em 24 horas.
+            <strong>Arquivo enviado e não publicado:</strong> expira em 24 horas.
           </li>
           <li>
-            <strong>Vídeo na fila:</strong> é apagado quando o processamento
+            <strong>Arquivo na fila:</strong> é apagado quando o processamento
             termina, com sucesso ou erro, ou quando você cancela. Se algo
             impedir o processamento, expira 7 dias após o horário previsto. A
             limpeza de arquivos vencidos ocorre na próxima execução da fila ou
@@ -128,15 +128,14 @@ export function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Depois que um vídeo é publicado, ele passa a seguir as regras e a
+          Depois que um arquivo é publicado, ele passa a seguir as regras e a
           política de retenção da própria rede, que o PulsePost não controla.
         </p>
       </Section>
 
       <Section title="7. Com quem compartilhamos">
         <p>
-          Enviamos seu vídeo, título e legenda ao Google (YouTube), à Meta
-          (Instagram) e ao TikTok somente nas redes que você selecionou. Para
+          No envio direto, enviamos o arquivo e os dados da publicação somente às redes selecionadas (YouTube, Instagram, TikTok ou Pinterest). Para
           funcionar, o app usa a hospedagem e o login do Grok Build e um banco
           de dados Postgres. Esses serviços tratam dados em nosso nome. Não
           compartilhamos dados com mais ninguém, exceto por obrigação legal.

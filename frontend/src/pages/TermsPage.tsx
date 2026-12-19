@@ -8,9 +8,7 @@ export function TermsPage() {
     >
       <Section title="1. O que é o PulsePost">
         <p>
-          Ferramenta para enviar um vídeo uma vez e publicá-lo, de imediato ou
-          agendado, no YouTube, no Instagram (Reels) e no TikTok, usando as
-          APIs oficiais dessas redes.
+          Publique vídeos no YouTube, no Instagram (Reels) e no TikTok ou imagens no Pinterest pelas APIs oficiais. No modo manual, você conclui a postagem na própria rede. Agendar uma ação manual cria um lembrete no Histórico, não um envio automático.
         </p>
       </Section>
 
@@ -24,7 +22,7 @@ export function TermsPage() {
 
       <Section title="3. Contas das redes">
         <p>
-          Para publicar, você autoriza o PulsePost nos sites das redes. Só
+          Para publicar diretamente, você autoriza o PulsePost nos sites das redes. Só
           conecte contas que você possui ou administra e nas quais tem
           permissão para publicar. Você pode desconectá-las a qualquer momento
           e revogar o acesso nas configurações de cada rede. Agendamentos de
@@ -36,8 +34,7 @@ export function TermsPage() {
         <p>
           O conteúdo continua sendo seu. Você declara ter os direitos
           necessários sobre vídeo, música, imagens e textos, e respeitar a
-          lei, os direitos de terceiros e as regras do YouTube, da Meta e do
-          TikTok. O PulsePost só armazena e transmite o conteúdo para executar
+          lei, os direitos de terceiros e as regras do YouTube, da Meta, do Pinterest e do TikTok. O PulsePost só armazena e transmite o conteúdo para executar
           a publicação que você pediu, e não o revisa antes do envio.
         </p>
       </Section>
@@ -54,14 +51,14 @@ export function TermsPage() {
 
       <Section title="6. Limites do serviço">
         <ul>
-          <li>Vídeos MP4 ou MOV de até 64 MiB, com até 12 arquivos em espera.</li>
+          <li>Vídeos MP4 ou MOV de até 64 MiB ou imagens JPG ou PNG de até 10 MiB. Até 12 arquivos em espera.</li>
           <li>Agendamento para os próximos 30 dias.</li>
           <li>
             O processamento da fila ocorre enquanto o app está aberto. Se a aba
             for suspensa, a publicação pode atrasar até a próxima abertura.
           </li>
           <li>
-            Vídeos expiram e são apagados conforme descrito na Política de
+            Arquivos expiram e são apagados conforme descrito na Política de
             Privacidade. Guarde sempre o arquivo original.
           </li>
           <li>
@@ -74,7 +71,7 @@ export function TermsPage() {
 
       <Section title="7. Dependência das redes">
         <p>
-          O PulsePost depende de APIs, aprovações e cotas de Google, Meta e
+          O PulsePost depende de APIs, aprovações e cotas de Google, Meta, Pinterest e
           TikTok, que podem mudar, limitar ou suspender recursos. Por exemplo,
           o YouTube pode manter vídeos como privados em apps não auditados, e o
           TikTok pode não liberar a publicação direta, caso em que o app mostra
