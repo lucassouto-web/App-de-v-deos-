@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { getPreferences, onQueueRunRequested, processQueue } from "../api/client";
+import {
+  getPreferences,
+  onQueueRunRequested,
+  processQueue,
+} from "../api/client";
 import { AlertIcon, BrandMark } from "./Icons";
 import { Nav } from "./Nav";
 import { defaults } from "../types";
@@ -15,14 +19,27 @@ export function Layout() {
   const [draft, setDraft] = useState(blankDraft);
   const [pending, setPending] = useState(false);
   const [settings, setSettings] = useState(defaults);
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState(false);
   useEffect(() => {
     let active = true;
-    getPreferences().then(p => { if (active) setSettings(p); })
-      .catch(() => { if (active) setSettingsError(true); });
-    return () => { active = false; };
+    getPreferences()
+      .then((p) => {
+        if (active) setSettings(p);
+      })
+      .catch(() => {
+        if (active) setSettingsError(true);
+      })
+      .finally(() => {
+        if (active) setSettingsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-  useEffect(() => window.scrollTo(0,0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -92,13 +109,41 @@ export function Layout() {
             </div>
           </Link>
           <Nav />
-          <Link to="/perfil" className="profile-link" aria-label="Perfil e configurações">
+          <Link
+            to="/perfil"
+            className="profile-link"
+            aria-label="Perfil e configurações"
+          >
             <span className="avatar">
-              {settings.displayName ? settings.displayName.slice(0,1).toUpperCase() :
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>}
+              {settings.displayName ? (
+                settings.displayName.slice(0, 1).toUpperCase()
+              ) : (
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+              )}
             </span>
             <span>{settings.displayName || "Perfil"}</span>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
           </Link>
         </div>
       </header>
@@ -113,7 +158,18 @@ export function Layout() {
       )}
 
       <div className="page-stage" key={pathname}>
-        <Outlet context={{draft, setDraft, settings, setSettings: (value: typeof settings) => {setSettings(value); setSettingsError(false);}, settingsError, pending, setPending}} />
+        <Outlet
+          context={{
+            draft,
+            setDraft,
+            settings,
+            setSettings,
+            settingsLoading,
+            settingsError,
+            pending,
+            setPending,
+          }}
+        />
       </div>
 
       <footer className="app-footer">
@@ -123,7 +179,6 @@ export function Layout() {
         <span aria-hidden="true">·</span>
         <Link to="/termos">Termos de Uso</Link>
       </footer>
-
     </div>
   );
 }

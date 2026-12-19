@@ -95,13 +95,19 @@ export async function handle(request: Request): Promise<Response> {
     }
     // Pinterest requires the registered callback not to issue another redirect.
     if (parsed.data === "pinterest") {
-      const message = result === "connected" ? "Pinterest conectado." :
-        result === "denied" ? "Autorização cancelada." : "Não foi possível conectar o Pinterest. Tente novamente.";
-      return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+      const message =
+        result === "connected"
+          ? "Pinterest conectado."
+          : result === "denied"
+            ? "Autorização cancelada."
+            : "Não foi possível conectar o Pinterest. Tente novamente.";
+      return new Response(
+        `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1"><title>PulsePost</title>
         <main style="font:18px system-ui;text-align:center;margin:12vh auto"><h1>PulsePost</h1>
         <p>${message}</p><a href="/#/credenciais">Voltar às contas</a></main></html>`,
-        {headers: {...headers, "Content-Type": "text/html; charset=utf-8"}});
+        { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } },
+      );
     }
     return new Response(null, {
       status: 303,
@@ -127,7 +133,15 @@ export async function handle(request: Request): Promise<Response> {
     switch (`${method} ${route}`) {
       case "GET /api/credentials":
         if (query.has("boards"))
-          return json(await boards(await getAccount(owner, "pinterest", z.uuid().parse(query.get("connection")))));
+          return json(
+            await boards(
+              await getAccount(
+                owner,
+                "pinterest",
+                z.uuid().parse(query.get("connection")),
+              ),
+            ),
+          );
         return json(await statuses(owner));
       case "POST /api/credentials":
         if (viewer.stage === "preview")
@@ -138,7 +152,10 @@ export async function handle(request: Request): Promise<Response> {
         return empty();
       case "GET /api/me":
         if (query.has("preferences")) {
-          const [row] = await sql<{settings: Preferences}>("SELECT settings FROM studio_preferences WHERE owner=$1", [owner]);
+          const [row] = await sql<{ settings: Preferences }>(
+            "SELECT settings FROM studio_preferences WHERE owner=$1",
+            [owner],
+          );
           return json(row?.settings ?? defaults);
         }
         return json({
@@ -149,9 +166,15 @@ export async function handle(request: Request): Promise<Response> {
         });
       case "PUT /api/me": {
         const parsed = preferences.safeParse(await body(request));
-        if (!parsed.success) throw new InputError("Confira seu nome e as preferências de publicação.");
-        await sql(`INSERT INTO studio_preferences(owner,settings) VALUES($1,$2)
-          ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings`, [owner, JSON.stringify(parsed.data)]);
+        if (!parsed.success)
+          throw new InputError(
+            "Confira seu nome e as preferências de publicação.",
+          );
+        await sql(
+          `INSERT INTO studio_preferences(owner,settings) VALUES($1,$2)
+          ON CONFLICT(owner) DO UPDATE SET settings=excluded.settings`,
+          [owner, JSON.stringify(parsed.data)],
+        );
         return json(parsed.data);
       }
       case "GET /api/creator":

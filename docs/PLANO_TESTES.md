@@ -44,10 +44,16 @@ Regras do código: tipos `video/mp4` e `video/quicktime`; tamanho de 12 bytes a 
 | UP-13 | Corpo vazio | `PUT` sem corpo | 400 "Parte vazia." |
 | UP-14 | Upload incompleto | Interromper a rede na metade e tentar publicar | Publicação recusada: "Envie um vídeo completo". |
 | UP-15 | Retomada | Falha de rede e novo envio | O cliente orienta a selecionar de novo; sem registros órfãos além do limite. |
-| UP-16 | Limite de 12 | Criar 13 registros | O 13.º recebe 400 "Limite de vídeos em espera". |
+| UP-16 | Limite de 12 | Criar 13 registros | O 13.º recebe 400 "Limite de arquivos em espera". |
 | UP-17 | Expiração | Avançar relógio/`expires_at` em 24 h | Registro some no próximo upload ou execução da fila. |
 | UP-18 | Corpo JSON | Corpo >32 KiB ou sem `application/json` em `POST` | 400. |
 | UP-19 | Cancelar durante o envio | Fechar a aba | Sem publicação criada. |
+| UP-20 | Imagens | JPG e PNG de até 10 MiB | Prévia, dimensões e troca; rejeitar tamanho maior ou assinatura incompatível. |
+| UP-21 | Rascunho | Escolher imagem, preencher texto e abrir Contas | Ao voltar, manter mídia, título, legenda e seleção até recarregar a aba. |
+| UP-22 | Destinos | Alternar vídeo e imagem | YouTube indisponível para foto; Instagram e TikTok manuais para fotos. Vídeos no Pinterest são manuais. |
+| UP-23 | Manual | Preparar compartilhamento | Sem upload até salvar no histórico ou agendar. Nunca registrar como envio confirmado. |
+| UP-24 | Pin de imagem | Simular perfil, pastas e criação | Exigir pasta, até 800 caracteres, imagem base64 e ID de confirmação. |
+| UP-25 | Preferências | Salvar formato, assinatura e nome, recarregar | Formato inicial aplicado, assinatura opcional no editor e identidade de login inalterada. |
 
 ## 3. Contas
 
@@ -55,7 +61,7 @@ Regras do código: tipos `video/mp4` e `video/quicktime`; tamanho de 12 bytes a 
 
 | ID | Caso | Esperado |
 |---|---|---|
-| AC-01 | Secrets ausentes (todas as redes) | `GET /api/credentials` marca as três como indisponíveis; **Contas** mostra "Como ativar o login" com URIs exatas. Botão de entrar desativado. |
+| AC-01 | Secrets ausentes (todas as redes) | As quatro redes continuam visíveis. **Conectar** abre instruções e o endereço de retorno da rede; **Verificar configuração** atualiza o estado. |
 | AC-02 | Secrets ausentes numa rede | Só essa rede fica indisponível; as outras continuam. |
 | AC-03 | Secret ausente via API | `POST /api/credentials?network=x` 400 "Configure o aplicativo desta rede." Nenhum estado pendente gravado. |
 | AC-04 | Instagram sem `META_CONFIG_ID` | Rede indisponível. |

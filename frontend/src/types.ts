@@ -1,13 +1,23 @@
-export const networks = ["youtube", "instagram", "tiktok", "pinterest"] as const;
+export const networks = [
+  "youtube",
+  "instagram",
+  "tiktok",
+  "pinterest",
+] as const;
 export type SocialNetwork = (typeof networks)[number];
 export type MediaKind = "video" | "image";
 export const imageLimit = 10 * 1024 * 1024;
 
 // Images on Instagram and TikTok require externally accessible media URLs.
 // Private uploads stay private: never pass these files to a video endpoint.
-export function delivery(network: SocialNetwork, kind: MediaKind, authorized: boolean) {
+export function delivery(
+  network: SocialNetwork,
+  kind: MediaKind,
+  authorized: boolean,
+) {
   if (kind === "image" && network === "youtube") return "unsupported";
-  if (!authorized || (kind === "image") !== (network === "pinterest")) return "manual";
+  if (!authorized || (kind === "image") !== (network === "pinterest"))
+    return "manual";
   return "direct";
 }
 
@@ -19,9 +29,16 @@ export interface Preferences {
   confirm: boolean;
 }
 export const defaults: Preferences = {
-  displayName: "", media: "video", signature: "", youtubePrivacy: "private", confirm: true,
+  displayName: "",
+  media: "video",
+  signature: "",
+  youtubePrivacy: "private",
+  confirm: true,
 };
-export interface Board { id: string; name: string }
+export interface Board {
+  id: string;
+  name: string;
+}
 
 export type PublicationStatus =
   | "pending"
@@ -31,7 +48,7 @@ export type PublicationStatus =
   | "failed"
   | "manual_required";
 
-export interface VideoAsset {
+export interface MediaAsset {
   id: string;
   originalName: string;
   mimeType: string;

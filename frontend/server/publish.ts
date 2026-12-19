@@ -30,7 +30,8 @@ const privacyOptions = new Set([
   "SELF_ONLY",
 ]);
 const instructions: Record<Network, string> = {
-  pinterest: "Abra o Pinterest, crie um Pin e selecione o arquivo e a pasta de destino.",
+  pinterest:
+    "Abra o Pinterest, crie um Pin e selecione o arquivo e a pasta de destino.",
   instagram:
     "Abra o Instagram, crie um Reel, selecione o arquivo original, confira a legenda e publique.",
   youtube:
@@ -484,7 +485,9 @@ export async function checkStatus(
       return failed("Reconecte a conta para verificar a publicação.");
     switch (network) {
       case "pinterest":
-        return failed("Confira o Pin na pasta escolhida antes de tentar novamente.");
+        return failed(
+          "Confira o Pin na pasta escolhida antes de tentar novamente.",
+        );
       case "instagram":
         return await instagramStatus(account, externalId);
       case "tiktok": {
@@ -534,18 +537,40 @@ export async function publish(
     return manual(network, "Esta conta não autorizou a publicação direta.");
   try {
     if (network === "pinterest") {
-      if (!["image/jpeg","image/png"].includes(mime) || !video.length || video.length > imageLimit ||
-        !post.boardId || !/^\d{1,30}$/.test(post.boardId) || post.caption.length > 800)
-        return failed("Confira o formato da imagem, a pasta e a descrição do Pin.");
-      const response = await request(`${pinterest}/pins`, jsonPost(account, {
-        board_id: post.boardId, title: post.title, description: post.caption,
-        alt_text: post.altText || undefined,
-        media_source: { source_type: "image_base64", content_type: mime, data: video.toString("base64") },
-      }), true);
+      if (
+        !["image/jpeg", "image/png"].includes(mime) ||
+        !video.length ||
+        video.length > imageLimit ||
+        !post.boardId ||
+        !/^\d{1,30}$/.test(post.boardId) ||
+        post.caption.length > 800
+      )
+        return failed(
+          "Confira o formato da imagem, a pasta e a descrição do Pin.",
+        );
+      const response = await request(
+        `${pinterest}/pins`,
+        jsonPost(account, {
+          board_id: post.boardId,
+          title: post.title,
+          description: post.caption,
+          alt_text: post.altText || undefined,
+          media_source: {
+            source_type: "image_base64",
+            content_type: mime,
+            data: video.toString("base64"),
+          },
+        }),
+        true,
+      );
       requireSuccess(response);
       return sent(identifier((await response.json()).id, /^\d{1,30}$/));
     }
-    if (!["video/mp4","video/quicktime"].includes(mime) || !video.length || video.length > 64 * 1024 * 1024)
+    if (
+      !["video/mp4", "video/quicktime"].includes(mime) ||
+      !video.length ||
+      video.length > 64 * 1024 * 1024
+    )
       return failed("Selecione um vídeo de até 64 MiB.");
     switch (network) {
       case "youtube":

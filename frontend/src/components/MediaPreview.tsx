@@ -12,7 +12,7 @@ function formatDuration(seconds: number) {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-export function VideoPreview({
+export function MediaPreview({
   src,
   fileName,
   size,
@@ -28,8 +28,11 @@ export function VideoPreview({
   return (
     <div className="preview-wrap">
       <div className="preview">
-        {image ? <img src={src} alt={fileName || "Imagem selecionada"} /> :
-        <video src={src} controls playsInline preload="metadata" />}
+        {image ? (
+          <img src={src} alt={fileName || "Imagem selecionada"} />
+        ) : (
+          <video src={src} controls playsInline preload="metadata" />
+        )}
       </div>
       {(fileName || size || duration) && (
         <div className="preview-meta">

@@ -68,12 +68,22 @@ export async function appendPart(
   const length = bytes.length;
   if (!length) throw new InputError("Parte vazia.");
   if (!offset) {
-    const [file] = await sql<{mime: string}>("SELECT mime FROM videos WHERE owner=$1 AND id=$2", [owner, id]);
-    const valid = file?.mime === "image/png"
-      ? bytes.length >= 33 && bytes.toString("hex",0,8) === "89504e470d0a1a0a" && bytes.toString("latin1",12,16) === "IHDR"
-      : file?.mime === "image/jpeg" ? bytes.toString("hex",0,3) === "ffd8ff"
-      : bytes.toString("latin1", 4, 8) === "ftyp";
-    if (!valid) throw new InputError("O conteúdo do arquivo não corresponde ao formato selecionado.");
+    const [file] = await sql<{ mime: string }>(
+      "SELECT mime FROM videos WHERE owner=$1 AND id=$2",
+      [owner, id],
+    );
+    const valid =
+      file?.mime === "image/png"
+        ? bytes.length >= 33 &&
+          bytes.toString("hex", 0, 8) === "89504e470d0a1a0a" &&
+          bytes.toString("latin1", 12, 16) === "IHDR"
+        : file?.mime === "image/jpeg"
+          ? bytes.toString("hex", 0, 3) === "ffd8ff"
+          : bytes.toString("latin1", 4, 8) === "ftyp";
+    if (!valid)
+      throw new InputError(
+        "O conteúdo do arquivo não corresponde ao formato selecionado.",
+      );
   }
   const rows = await sql(
     `WITH part AS (
@@ -97,7 +107,9 @@ export async function uploadStatus(owner: string, query: URLSearchParams) {
     [owner, z.uuid().parse(query.get("id"))],
   );
   if (!video)
-    throw new InputError("Envio expirado ou removido. Selecione o arquivo novamente.");
+    throw new InputError(
+      "Envio expirado ou removido. Selecione o arquivo novamente.",
+    );
   return { received: video.received, size: video.size };
 }
 

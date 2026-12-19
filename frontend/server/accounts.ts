@@ -75,8 +75,7 @@ const hash = (state: string) =>
   createHash("sha256").update(state).digest("hex");
 
 export async function start(owner: string, network: Network) {
-  if (!configured(network))
-    throw new InputError(notConfiguredMessage(network));
+  if (!configured(network)) throw new InputError(notConfiguredMessage(network));
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const url = authorizationUrl(network, callback(network), state, verifier);

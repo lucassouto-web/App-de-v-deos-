@@ -15,7 +15,9 @@ export function QueuePage() {
       setError(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Não foi possível carregar a fila.",
+        err instanceof Error
+          ? err.message
+          : "Não foi possível carregar a fila.",
       );
     }
   }, []);

@@ -10,8 +10,8 @@ export function PrivacyPage() {
         <p>
           O PulsePost é um aplicativo privado de publicação de mídia em várias
           redes. O responsável pelo tratamento é quem opera esta instância do
-          app. Para dúvidas ou pedidos sobre seus dados, fale com essa pessoa
-          ou equipe pelo mesmo canal em que você recebeu acesso ao PulsePost.
+          app. Para dúvidas ou pedidos sobre seus dados, fale com essa pessoa ou
+          equipe pelo mesmo canal em que você recebeu acesso ao PulsePost.
         </p>
       </Section>
 
@@ -27,13 +27,18 @@ export function PrivacyPage() {
             de renovação, nome do perfil ou canal e identificadores da conta.
           </li>
           <li>
-            <strong>Mídia:</strong> o arquivo MP4, MOV, JPG ou PNG que você envia, seu
-            nome original, tipo e tamanho.
+            <strong>Mídia:</strong> o arquivo MP4, MOV, JPG ou PNG que você
+            envia, seu nome original, tipo e tamanho.
           </li>
           <li>
-            <strong>Preferências:</strong> nome de exibição, formato, assinatura, revisão e visibilidade inicial. Ficam na sua conta até serem substituídas ou restauradas e salvas no Perfil.</li><li><strong>Publicações:</strong> título, legenda, redes escolhidas,
-            horário agendado, opções de privacidade, status por rede e
-            mensagens de erro ou orientação manual.
+            <strong>Preferências:</strong> nome de exibição, formato,
+            assinatura, revisão e visibilidade inicial. Ficam na sua conta até
+            serem substituídas ou restauradas e salvas no Perfil.
+          </li>
+          <li>
+            <strong>Publicações:</strong> título, legenda, redes escolhidas,
+            horário agendado, opções de privacidade, status por rede e mensagens
+            de erro ou orientação manual.
           </li>
         </ul>
         <p>
@@ -55,9 +60,9 @@ export function PrivacyPage() {
 
       <Section title="4. Login nas redes e tokens">
         <p>
-          O login acontece nos sites oficiais do Google, da Meta, do Pinterest e do TikTok.
-          Você nunca digita a senha dessas redes no PulsePost. Pedimos somente
-          as permissões necessárias:
+          O login acontece nos sites oficiais do Google, da Meta, do Pinterest e
+          do TikTok. Você nunca digita a senha dessas redes no PulsePost.
+          Pedimos somente as permissões necessárias:
         </p>
         <ul>
           <li>
@@ -66,44 +71,53 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Instagram (Meta):</strong> <code>instagram_basic</code>,{" "}
-            <code>instagram_content_publish</code>,{" "}
-            <code>pages_show_list</code> e <code>pages_read_engagement</code>,
-            para publicar Reels na conta profissional ligada à Página escolhida.
+            <code>instagram_content_publish</code>, <code>pages_show_list</code>{" "}
+            e <code>pages_read_engagement</code>, para publicar Reels na conta
+            profissional ligada à Página escolhida.
           </li>
           <li>
-            <strong>Pinterest:</strong> user_accounts:read, boards:read, boards:write, pins:read e pins:write para identificar o perfil, listar pastas e criar Pins.</li><li><strong>TikTok:</strong> <code>user.info.basic</code> e{" "}
+            <strong>Pinterest:</strong> user_accounts:read, boards:read,
+            boards:write, pins:read e pins:write para identificar o perfil,
+            listar pastas e criar Pins.
+          </li>
+          <li>
+            <strong>TikTok:</strong> <code>user.info.basic</code> e{" "}
             <code>video.publish</code>.
           </li>
         </ul>
         <p>
-          Os tokens ficam no banco de dados do app, cifrados com AES-256-GCM.
-          A chave é derivada do segredo do aplicativo de cada rede e do seu
+          Os tokens ficam no banco de dados do app, cifrados com AES-256-GCM. A
+          chave é derivada do segredo do aplicativo de cada rede e do seu
           identificador, e nunca é enviada ao navegador. Usamos os tokens
           somente no servidor, para publicar e renovar o acesso. Cada
           autorização é válida só para a sua conta no PulsePost.
         </p>
         <p>
           Ao tocar em <strong>Desconectar</strong> em Contas, apagamos a
-          autorização guardada. Tentamos também revogar o acesso no Google ou TikTok. Para
-          encerrá-lo por completo, remova também o PulsePost nas configurações
-          de segurança do Google, da Meta, do Pinterest ou do TikTok.
+          autorização guardada. Tentamos também revogar o acesso no Google ou
+          TikTok. Para encerrá-lo por completo, remova também o PulsePost nas
+          configurações de segurança do Google, da Meta, do Pinterest ou do
+          TikTok.
         </p>
       </Section>
 
       <Section title="5. Fila de publicação">
         <p>
-          O rascunho fica na memória da aba. Compartilhar manualmente não envia o arquivo ao servidor. Ao salvar no histórico, agendar ou enviar, criamos um item na fila com o arquivo, texto e destinos.
-          O envio é processado enquanto o PulsePost está aberto no seu
-          navegador; se a aba for suspensa, o envio ocorre na próxima abertura,
-          possivelmente depois do horário previsto. Você pode cancelar itens
-          ainda não iniciados; o cancelamento apaga o item e o arquivo.
+          O rascunho fica na memória da aba. Compartilhar manualmente não envia
+          o arquivo ao servidor. Ao salvar no histórico, agendar ou enviar,
+          criamos um item na fila com o arquivo, texto e destinos. O envio é
+          processado enquanto o PulsePost está aberto no seu navegador; se a aba
+          for suspensa, o envio ocorre na próxima abertura, possivelmente depois
+          do horário previsto. Você pode cancelar itens ainda não iniciados; o
+          cancelamento apaga o item e o arquivo.
         </p>
       </Section>
 
       <Section title="6. Por quanto tempo guardamos">
         <ul>
           <li>
-            <strong>Arquivo enviado e não publicado:</strong> expira em 24 horas.
+            <strong>Arquivo enviado e não publicado:</strong> expira em 24
+            horas.
           </li>
           <li>
             <strong>Arquivo na fila:</strong> é apagado quando o processamento
@@ -135,7 +149,8 @@ export function PrivacyPage() {
 
       <Section title="7. Com quem compartilhamos">
         <p>
-          No envio direto, enviamos o arquivo e os dados da publicação somente às redes selecionadas (YouTube, Instagram, TikTok ou Pinterest). Para
+          No envio direto, enviamos o arquivo e os dados da publicação somente
+          às redes selecionadas (YouTube, Instagram, TikTok ou Pinterest). Para
           funcionar, o app usa a hospedagem e o login do Grok Build e um banco
           de dados Postgres. Esses serviços tratam dados em nosso nome. Não
           compartilhamos dados com mais ninguém, exceto por obrigação legal.
@@ -156,9 +171,9 @@ export function PrivacyPage() {
         <p>
           Você pode pedir confirmação do tratamento, acesso, correção, exclusão
           dos dados, portabilidade e informações sobre o compartilhamento, e
-          revogar permissões. Para exercer esses direitos, contate o
-          responsável pelo app. Você pode desconectar suas contas a qualquer
-          momento em Contas.
+          revogar permissões. Para exercer esses direitos, contate o responsável
+          pelo app. Você pode desconectar suas contas a qualquer momento em
+          Contas.
         </p>
       </Section>
 
@@ -171,8 +186,8 @@ export function PrivacyPage() {
 
       <Section title="11. Mudanças">
         <p>
-          Podemos atualizar esta política conforme o app evolui. A data no
-          topo indica a última revisão.
+          Podemos atualizar esta política conforme o app evolui. A data no topo
+          indica a última revisão.
         </p>
       </Section>
     </LegalLayout>

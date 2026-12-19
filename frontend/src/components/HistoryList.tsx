@@ -16,8 +16,8 @@ export function HistoryList({ items }: Props) {
         <HistoryEmptyArt />
         <h3>Nenhuma publicação ainda</h3>
         <p>
-          Quando você salvar a primeira publicação, o status detalhado de cada rede
-          aparecerá aqui.
+          Quando você salvar a primeira publicação, o status detalhado de cada
+          rede aparecerá aqui.
         </p>
         <Link to="/" className="btn btn-primary">
           Criar publicação
@@ -33,9 +33,7 @@ export function HistoryList({ items }: Props) {
         <article key={item.id} className="item history-item">
           <div className="item-head">
             <div className="item-copy">
-              <div className="item-title">
-                {item.title || "Sem título"}
-              </div>
+              <div className="item-title">{item.title || "Sem título"}</div>
               <div className="item-meta">
                 {new Date(item.createdAt).toLocaleString("pt-BR", {
                   dateStyle: "short",
@@ -51,10 +49,7 @@ export function HistoryList({ items }: Props) {
 
           <div className="results-list">
             {item.results.map((result) => (
-              <div
-                key={`${item.id}-${result.network}`}
-                className="result-row"
-              >
+              <div key={`${item.id}-${result.network}`} className="result-row">
                 <div className="result-head">
                   <div className="result-network">
                     <NetworkIcon network={result.network} size="sm" />
@@ -74,7 +69,12 @@ export function HistoryList({ items }: Props) {
                       Concluir manualmente
                     </span>
                     <div>{result.manualInstructions}</div>
-                    <ManualActions title={item.title} caption={item.caption} targets={[result.network]} image={item.kind==="image"}/>
+                    <ManualActions
+                      title={item.title}
+                      caption={item.caption}
+                      targets={[result.network]}
+                      image={item.kind === "image"}
+                    />
                   </div>
                 ) : null}
               </div>

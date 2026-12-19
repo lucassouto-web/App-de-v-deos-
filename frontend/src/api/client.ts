@@ -6,7 +6,7 @@ import type {
   Profile,
   Publication,
   SocialNetwork,
-  VideoAsset,
+  MediaAsset,
 } from "../types";
 
 /** `status` is 0 when the request never got an HTTP response. */
@@ -77,7 +77,7 @@ const sleep = (ms: number) =>
 const CHUNK = 3 * 1024 * 1024;
 
 /** Some browsers leave `File.type` empty for MOV/MP4 picked from a phone. */
-export function videoMime(file: File) {
+export function mediaMime(file: File) {
   if (file.type) return file.type;
   const extension = file.name.split(".").pop()?.toLowerCase();
   if (extension === "mp4" || extension === "m4v") return "video/mp4";
@@ -109,23 +109,23 @@ async function sendPart(id: string, file: File, offset: number) {
   }
 }
 
-export async function uploadVideo(
+export async function uploadMedia(
   file: File,
   onProgress?: (fraction: number) => void,
-): Promise<VideoAsset> {
-  const video = await request<VideoAsset>("/api/upload", {
+): Promise<MediaAsset> {
+  const video = await request<MediaAsset>("/api/upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       originalName: file.name,
-      mimeType: videoMime(file),
+      mimeType: mediaMime(file),
       size: file.size,
     }),
   });
   onProgress?.(0);
   try {
     // Stay below serverless request limits, including for videos from a phone.
-    for (let offset = 0; offset < file.size; ) {
+    for (let offset = 0; offset < file.size;) {
       offset = await sendPart(video.id, file, offset);
       onProgress?.(offset / file.size);
     }
@@ -157,7 +157,6 @@ export async function createPublication(input: {
   youtubePrivacy: "private" | "unlisted" | "public";
   tiktokPrivacy?: string;
   tiktokConsent?: boolean;
-  tiktokManual?: boolean;
   manualNetworks?: SocialNetwork[];
   boardId?: string;
   altText?: string;
@@ -184,11 +183,19 @@ export async function removeFromQueue(id: string): Promise<void> {
 }
 
 export async function listCredentials(): Promise<CredentialsPublicStatus[]> {
-  return request<CredentialsPublicStatus[]>("/api/credentials", {signal: AbortSignal.timeout(15000)});
+  const response = await request<CredentialsPublicStatus[]>(
+    "/api/credentials",
+    { signal: AbortSignal.timeout(15000) },
+  );
+  if (!Array.isArray(response) || !response.length)
+    throw new ApiError("Não foi possível verificar as conexões.", 502);
+  return response;
 }
 
 export function listBoards(connection: string): Promise<Board[]> {
-  return request(`/api/credentials?boards=1&connection=${encodeURIComponent(connection)}`);
+  return request(
+    `/api/credentials?boards=1&connection=${encodeURIComponent(connection)}`,
+  );
 }
 
 /** `more` means another destination is due right away. */
@@ -252,11 +259,15 @@ export function getProfile(): Promise<Profile> {
 }
 
 export function getPreferences(): Promise<Preferences> {
-  return request("/api/me?preferences=1");
+  return request("/api/me?preferences=1", {
+    signal: AbortSignal.timeout(15000),
+  });
 }
 
 export function savePreferences(settings: Preferences): Promise<Preferences> {
   return request("/api/me", {
-    method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(settings)
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
   });
 }

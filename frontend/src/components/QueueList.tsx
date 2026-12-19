@@ -25,9 +25,8 @@ export function QueueList({ items, onRemove, busyId }: Props) {
         <QueueEmptyArt />
         <h3>Fila vazia</h3>
         <p>
-          As publicações agendadas ou aguardando envio aparecem aqui em tempo real.
-          Resultados ficam no{" "}
-          <Link to="/historico">Histórico</Link>.
+          As publicações agendadas ou aguardando envio aparecem aqui em tempo
+          real. Resultados ficam no <Link to="/historico">Histórico</Link>.
         </p>
         <Link to="/" className="btn btn-primary">
           Preparar publicação
@@ -43,9 +42,7 @@ export function QueueList({ items, onRemove, busyId }: Props) {
         <article key={item.id} className="item queue-item">
           <div className="item-head">
             <div className="item-copy">
-              <div className="item-title">
-                {item.title || "Sem título"}
-              </div>
+              <div className="item-title">{item.title || "Sem título"}</div>
               <div className="item-schedule">
                 <CalendarIcon />
                 <span>{formatWhen(item.scheduledAt)}</span>
