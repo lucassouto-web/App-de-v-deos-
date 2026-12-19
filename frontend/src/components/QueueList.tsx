@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { NETWORK_LABELS, type Publication } from "../types";
 import { StatusBadge } from "./StatusBadge";
 
@@ -17,7 +18,12 @@ function formatWhen(iso: string | null) {
 
 export function QueueList({ items, onRemove, busyId }: Props) {
   if (!items.length) {
-    return <p className="empty">Fila vazia. Publique ou agende um vídeo.</p>;
+    return (
+      <p className="empty">
+        Nada na fila agora. <Link to="/">Envie um vídeo</Link> para publicar ou
+        agendar; os resultados ficam no <Link to="/historico">Histórico</Link>.
+      </p>
+    );
   }
 
   return (
@@ -35,6 +41,16 @@ export function QueueList({ items, onRemove, busyId }: Props) {
             </div>
             <StatusBadge status={item.status} />
           </div>
+          {item.results.length > 1 && (
+            <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}>
+              {item.results.map((result) => (
+                <span key={result.network} className="item-meta">
+                  {NETWORK_LABELS[result.network]}{" "}
+                  <StatusBadge status={result.status} />
+                </span>
+              ))}
+            </div>
+          )}
           {(item.status === "pending" || item.status === "scheduled") && (
             <div className="row" style={{ marginTop: 10 }}>
               <button

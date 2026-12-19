@@ -155,10 +155,20 @@ export function CredentialsPage() {
               ? "Autorização cancelada."
               : oauth === "invalid"
                 ? "A solicitação expirou ou já foi usada. Conecte novamente."
-                : `Não foi possível conectar. ${guide[network.network].info} Confira as permissões e tente novamente.`}
+                : oauth === "unconfigured"
+                  ? `O login do ${NETWORK_LABELS[network.network]} não está configurado no servidor. Siga "Como ativar o login" abaixo.`
+                  : `Não foi possível conectar. ${guide[network.network].info} Confira as permissões e tente novamente.`}
           </p>
         ))}
       {!accounts.length && !error && <p role="status">Carregando contas…</p>}
+      {accounts.length > 0 && accounts.every((a) => !a.configured) && (
+        <p className="toast" role="status">
+          Nenhuma rede está configurada no servidor ainda. Abra "Como ativar o
+          login" em cada rede, salve as credenciais do aplicativo em App Secrets
+          e atualize esta página. Sem isso, o TikTok continua disponível apenas
+          com publicação manual.
+        </p>
+      )}
       <div className="cred-grid">
         {accounts.map((account) => {
           const n = account.network;
@@ -186,6 +196,22 @@ export function CredentialsPage() {
                 {account.name && <strong>{account.name} · </strong>}
                 {help.info}
               </p>
+              {!account.configured && (
+                <p className="hint" role="note">
+                  Login indisponível: falta configurar{" "}
+                  {account.missingKeys.length ? (
+                    account.missingKeys.map((k, i) => (
+                      <span key={k}>
+                        {i > 0 && ", "}
+                        <code>{k}</code>
+                      </span>
+                    ))
+                  ) : (
+                    <strong>{help.keys}</strong>
+                  )}{" "}
+                  no servidor.
+                </p>
+              )}
               {account.configured && (
                 <div className="row">
                   <button

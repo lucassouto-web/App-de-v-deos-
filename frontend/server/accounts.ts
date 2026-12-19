@@ -12,6 +12,8 @@ import {
   authorizationUrl,
   configured,
   exchange,
+  missingKeys,
+  notConfiguredMessage,
   refresh,
   revoke,
   type Network,
@@ -37,7 +39,7 @@ function callback(network: Network) {
 // decrypt grants; rotating a provider's client secret requires reconnecting.
 function key(owner: string, network: Network) {
   const secret = process.env[`${network.toUpperCase()}_CLIENT_SECRET`]?.trim();
-  if (!secret) throw new InputError("Configure o aplicativo desta rede.");
+  if (!secret) throw new InputError(notConfiguredMessage(network));
   return Buffer.from(
     hkdfSync("sha256", secret, owner, `pulsepost:${network}:v1`, 32),
   );
@@ -74,9 +76,7 @@ const hash = (state: string) =>
 
 export async function start(owner: string, network: Network) {
   if (!configured(network))
-    throw new InputError(
-      "Configure o aplicativo desta rede antes de conectar.",
-    );
+    throw new InputError(notConfiguredMessage(network));
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const url = authorizationUrl(network, callback(network), state, verifier);
@@ -103,8 +103,9 @@ export async function finish(
   );
   if (!attempt) return "invalid";
   if (query.has("error") || query.has("error_reason")) return "denied";
+  if (!configured(network)) return "unconfigured";
   const code = query.get("code");
-  if (!code || code.length > 4096 || !configured(network)) return "invalid";
+  if (!code || code.length > 4096) return "invalid";
   const account = await exchange(
     network,
     callback(network),
@@ -150,6 +151,7 @@ export async function statuses(
     return {
       network,
       configured: configured(network),
+      missingKeys: missingKeys(network),
       connected,
       canPublish: connected && !!account?.canPublish,
       connectionId: row?.connection_id ?? null,
@@ -169,11 +171,8 @@ export async function getAccount(
     "SELECT * FROM social_accounts WHERE owner=$1 AND network=$2",
     [owner, network],
   );
-  if (
-    !row ||
-    !configured(network) ||
-    (expectedId !== undefined && row.connection_id !== expectedId)
-  )
+  if (!configured(network)) throw new InputError(notConfiguredMessage(network));
+  if (!row || (expectedId !== undefined && row.connection_id !== expectedId))
     throw new InputError(
       "Conta desconectada ou alterada. Confira a aba Contas.",
     );

@@ -41,6 +41,8 @@ export interface Publication {
 export interface CredentialsPublicStatus {
   network: SocialNetwork;
   configured: boolean;
+  /** Names of the server environment variables still missing; never values. */
+  missingKeys: string[];
   connected: boolean;
   canPublish: boolean;
   name: string | null;

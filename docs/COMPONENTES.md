@@ -13,14 +13,18 @@
 3. `GET /api/oauth/{rede}` consome o estado uma vez. `providers.ts` troca o código no servidor, verifica as permissões e identifica o perfil. A resposta redireciona para `#/credenciais` sem repassar o código.
 4. As autorizações ficam no banco cifradas com AES-256-GCM. A chave deriva do segredo do app por rede e usuário. Rotacionar o segredo requer reconexão. Google e TikTok renovam o acesso no uso quando possível. Na Meta, reconecte quando o vínculo expirar.
 5. `DELETE /api/credentials?network=...` exclui a autorização e a tentativa pendente e, em seguida, tenta revogar o acesso no Google ou no TikTok. Na Meta, a revogação é manual.
+6. Sem as chaves de uma rede, `GET /api/credentials` devolve `configured: false` e `missingKeys` com os **nomes** das variáveis ausentes (nunca valores). Iniciar o login, consultar o TikTok ou processar um item dessa rede responde com uma mensagem em PT-BR que nomeia a rede e as variáveis. Se as chaves sumirem entre o início e o retorno do OAuth, o retorno é `?oauth=unconfigured`.
 
 Todas as rotas, exceto o retorno OAuth, recusam chamadas de outros sites (`Sec-Fetch-Site`); as escritas exigem também o cabeçalho `X-PulsePost`. Veja [segurança](SEGURANCA.md).
 
 ## Envio
 
-- `UploadPanel` verifica a duração e exibe `VideoPreview`. `POST /api/upload` cria o registro e `PUT /api/upload?id=...&offset=...` recebe partes sequenciais. `videos.ts` rejeita arquivos incompletos e partes duplicadas, e reserva uma das 12 vagas do usuário com índice único.
+- `UploadPanel` verifica formato, tamanho e duração, mostra o progresso e exibe `VideoPreview`. `POST /api/upload` cria o registro e `PUT /api/upload?id=...&offset=...` recebe partes sequenciais de 3 MiB. `videos.ts` rejeita arquivos incompletos e partes duplicadas, e reserva uma das 12 vagas do usuário com índice único.
+- Em falha de rede, timeout, 429 ou 5xx, o cliente tenta a mesma parte até 3 vezes com espera crescente. Antes de reenviar, consulta `GET /api/upload?id=...` (`received`, `size`): se a parte já chegou e só a resposta se perdeu, continua do byte confirmado. Erros 4xx não são repetidos.
+- `DELETE /api/upload?id=...` libera a vaga de um envio abandonado (falha, troca de arquivo ou saída da tela). Vídeos já enfileirados só saem pela fila.
 - `PublishForm` mostra somente opções válidas para os perfis. `GET /api/creator` consulta a privacidade e duração máxima no TikTok. `POST /api/publications` valida o vínculo, o consentimento e o horário. O servidor aceita no máximo uma publicação por upload.
-- `Layout` aciona `POST /api/queue` enquanto a página está ativa. `jobs.ts` reivindica um trabalho pendente com bloqueio no Postgres. `publish.ts` envia o vídeo ou consulta o estado pelo ID já recebido. Um envio interrompido de resultado incerto não é repetido automaticamente.
+- `Layout` aciona `POST /api/queue` enquanto a aba está visível: a cada 10 s, imediatamente ao voltar para a aba ou à internet, e após 1 s quando a resposta traz `more: true` (outra rede do mesmo item já está pronta). Em erro, espera 20 s, 40 s… até 2 min e mostra o motivo. Outras telas pedem uma execução com `requestQueueRun()` em vez de chamar a fila em paralelo.
+- `jobs.ts` reivindica um trabalho pendente com `FOR UPDATE SKIP LOCKED` e grava um `lock_id`. O resultado só é salvo se o `lock_id` ainda for o mesmo, então um worker cujo bloqueio expirou (10 min) não sobrescreve o progresso de outro. `publish.ts` envia o vídeo ou consulta o estado pelo ID já recebido. Um envio interrompido sem ID remoto não é repetido automaticamente; uma consulta de status interrompida é retomada.
 - `QueueList` consulta `GET /api/queue`. `DELETE /api/queue?id=...` cancela um trabalho ainda não iniciado.
 - `HistoryList` consulta `GET /api/publications`. O resultado por rede distingue processamento, confirmação, erro e ação manual. Erros remotos brutos não são exibidos.
 

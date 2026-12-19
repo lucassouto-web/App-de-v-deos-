@@ -7,44 +7,139 @@ import type {
   VideoAsset,
 } from "../types";
 
+/** `status` is 0 when the request never got an HTTP response. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function fallbackMessage(status: number) {
+  if (status === 401)
+    return "Sessão expirada. Abra o PulsePost novamente pela sua conta.";
+  if (status === 403)
+    return "O servidor recusou a ação. Atualize a página e tente novamente.";
+  if (status === 404) return "Recurso não encontrado. Atualize a página.";
+  if (status === 413) return "Arquivo grande demais para o servidor.";
+  if (status === 429) return "Muitas solicitações. Aguarde alguns segundos.";
+  if (status >= 500)
+    return "Servidor indisponível no momento. Tente novamente em instantes.";
+  return `Não foi possível concluir a operação (HTTP ${status}).`;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("X-PulsePost", "1");
-  const res = await fetch(url, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers });
+  } catch (error) {
+    throw new ApiError(
+      error instanceof DOMException && error.name === "TimeoutError"
+        ? "O servidor demorou para responder. Tente novamente."
+        : "Sem conexão com o PulsePost. Verifique a internet e tente novamente.",
+      0,
+    );
+  }
   if (!res.ok) {
-    let message = `Erro ${res.status}`;
+    let message = fallbackMessage(res.status);
     try {
       const body = (await res.json()) as { error?: unknown };
-      if (typeof body.error === "string") message = body.error;
-      else if (body.error) message = JSON.stringify(body.error);
+      if (typeof body.error === "string" && body.error) message = body.error;
     } catch {
-      /* ignore */
+      /* Proxies and gateways answer with HTML or plain text. */
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
   if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(
+      "Resposta inesperada do servidor. Atualize a página.",
+      res.status,
+    );
+  }
 }
 
-export async function uploadVideo(file: File): Promise<VideoAsset> {
+const retryable = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === 0 || error.status === 429 || error.status >= 500);
+const sleep = (ms: number) =>
+  new Promise((resolve) => window.setTimeout(resolve, ms));
+
+// Must match the server's part size: it accepts exactly min(size - received, 3 MiB).
+const CHUNK = 3 * 1024 * 1024;
+
+/** Some browsers leave `File.type` empty for MOV/MP4 picked from a phone. */
+export function videoMime(file: File) {
+  if (file.type) return file.type;
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  if (extension === "mp4" || extension === "m4v") return "video/mp4";
+  if (extension === "mov") return "video/quicktime";
+  return "";
+}
+
+async function sendPart(id: string, file: File, offset: number) {
+  const next = Math.min(offset + CHUNK, file.size);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await request<void>(`/api/upload?id=${id}&offset=${offset}`, {
+        method: "PUT",
+        body: file.slice(offset, next),
+        signal: AbortSignal.timeout(90_000),
+      });
+      return next;
+    } catch (error) {
+      if (!retryable(error) || attempt > 3) throw error;
+    }
+    await sleep(1000 * 2 ** (attempt - 1));
+    // The part may have been stored even though its response was lost.
+    const status = await request<{ received: number }>(
+      `/api/upload?id=${id}`,
+    ).catch(() => null);
+    if (status && status.received >= next) return status.received;
+  }
+}
+
+export async function uploadVideo(
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<VideoAsset> {
   const video = await request<VideoAsset>("/api/upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       originalName: file.name,
-      mimeType: file.type,
+      mimeType: videoMime(file),
       size: file.size,
     }),
   });
-  // Stay below serverless request limits, including for videos from a phone.
-  const chunk = 3 * 1024 * 1024;
-  for (let offset = 0; offset < file.size; offset += chunk) {
-    await request<void>(`/api/upload?id=${video.id}&offset=${offset}`, {
-      method: "PUT",
-      body: file.slice(offset, offset + chunk),
-    });
+  onProgress?.(0);
+  try {
+    // Stay below serverless request limits, including for videos from a phone.
+    for (let offset = 0; offset < file.size; ) {
+      offset = await sendPart(video.id, file, offset);
+      onProgress?.(offset / file.size);
+    }
+  } catch (error) {
+    discardUpload(video.id);
+    throw error;
   }
   return video;
+}
+
+/** Best effort: frees the slot of an upload that will not be published. */
+export function discardUpload(id: string) {
+  request<void>(`/api/upload?id=${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    keepalive: true,
+  }).catch(() => {
+    /* Abandoned uploads also expire on the server. */
+  });
 }
 
 export async function createPublication(input: {
@@ -85,8 +180,21 @@ export async function listCredentials(): Promise<CredentialsPublicStatus[]> {
   return request<CredentialsPublicStatus[]>("/api/credentials");
 }
 
-export function processQueue(): Promise<void> {
+/** `more` means another destination is due right away. */
+export function processQueue(): Promise<{ processed: boolean; more: boolean }> {
   return request("/api/queue", { method: "POST" });
+}
+
+const QUEUE_EVENT = "pulsepost:queue";
+
+/** Asks the shell's queue runner to run now instead of starting a parallel run. */
+export function requestQueueRun() {
+  window.dispatchEvent(new Event(QUEUE_EVENT));
+}
+
+export function onQueueRunRequested(listener: () => void) {
+  window.addEventListener(QUEUE_EVENT, listener);
+  return () => window.removeEventListener(QUEUE_EVENT, listener);
 }
 
 export function disconnect(network: SocialNetwork): Promise<void> {

@@ -34,8 +34,10 @@ npm run install:all
 npm run dev
 # em outro terminal
 npm run build
-npm test --prefix frontend
+npm test            # o mesmo que npm test --prefix frontend
 ```
+
+Sem as chaves de uma rede, a aba Contas mostra quais variáveis faltam (somente os nomes) e o botão de login fica oculto; o TikTok continua disponível com publicação manual. As migrações em `frontend/migrations/` rodam sozinhas no PGlite local e, em produção, no `npm run build` quando há `DATABASE_URL`. Para recomeçar o banco local, pare o servidor e apague `backend/.pglite/`.
 
 Interface: `http://localhost:5173`. A API local escuta em `127.0.0.1:3001`; o Vite encaminha `/api`. Para OAuth local, cadastre a URI exibida em Contas se o provedor aceitar localhost. Em produção, publique a pasta `frontend/` com identidade privada e Postgres. Se o domínio mudar, atualize a origem em `frontend/server/accounts.ts` e os três cadastros.
 
