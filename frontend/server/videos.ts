@@ -5,8 +5,15 @@ import { InputError } from "./accounts.ts";
 import { readBody } from "./body.ts";
 
 const limit = 3 * 1024 * 1024;
+const quota = 12;
+// Control and bidirectional override characters can disguise a file name
+// (for example "clip\u202Egnp.mp4") in the history and the default title.
+const unsafe = /[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
 const metadata = z.object({
-  originalName: z.string().trim().min(1).max(255),
+  originalName: z
+    .string()
+    .transform((name) => name.replace(unsafe, "").trim())
+    .pipe(z.string().min(1).max(255)),
   size: z
     .number()
     .int()
@@ -25,10 +32,14 @@ export async function createVideo(owner: string, body: unknown) {
   const video = metadata.parse(body);
   await cleanup(owner);
   const id = randomUUID();
+  // The unique (owner, slot) index makes the quota hold under concurrent
+  // requests; a count check alone would let parallel uploads exceed it.
   const rows = await sql(
-    `INSERT INTO videos(owner,id,filename,mime,size)
-    SELECT $1,$2,$3,$4,$5 WHERE (SELECT count(*) FROM videos WHERE owner=$1)<12
-    RETURNING id`,
+    `INSERT INTO videos(owner,id,filename,mime,size,slot)
+    SELECT $1,$2,$3,$4,$5,s FROM generate_series(0,${quota - 1}) s
+    WHERE s NOT IN (SELECT slot FROM videos WHERE owner=$1)
+    ORDER BY s LIMIT 1
+    ON CONFLICT DO NOTHING RETURNING id`,
     [owner, id, video.originalName, video.mimeType, video.size],
   );
   if (!rows.length)
