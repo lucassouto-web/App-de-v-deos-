@@ -1,23 +1,30 @@
 import { NavLink } from "react-router-dom";
+import {
+  AccountsNavIcon,
+  HistoryNavIcon,
+  PublishNavIcon,
+  QueueNavIcon,
+} from "./Icons";
 
 const links = [
-  { to: "/", label: "Publicar" },
-  { to: "/fila", label: "Fila" },
-  { to: "/historico", label: "Histórico" },
-  { to: "/credenciais", label: "Contas" },
+  { to: "/", label: "Publicar", icon: PublishNavIcon },
+  { to: "/fila", label: "Fila", icon: QueueNavIcon },
+  { to: "/historico", label: "Histórico", icon: HistoryNavIcon },
+  { to: "/credenciais", label: "Contas", icon: AccountsNavIcon },
 ];
 
 export function Nav() {
   return (
     <nav className="nav" aria-label="Principal">
-      {links.map((link) => (
+      {links.map(({ to, label, icon: Icon }) => (
         <NavLink
-          key={link.to}
-          to={link.to}
-          end={link.to === "/"}
+          key={to}
+          to={to}
+          end={to === "/"}
           className={({ isActive }) => (isActive ? "active" : undefined)}
         >
-          {link.label}
+          <Icon />
+          <span>{label}</span>
         </NavLink>
       ))}
     </nav>
