@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import type { TikTokDiagnostic } from "./tiktokDiagnostic.js";
 import {
   NETWORK_LABELS as labels,
   oauthKeys,
@@ -108,6 +109,7 @@ async function call<T>(
   url: string,
   schema: z.ZodType<T>,
   options: RequestInit,
+  inspect?: (body: unknown) => void,
 ) {
   try {
     const response = await fetch(url, {
@@ -115,7 +117,11 @@ async function call<T>(
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
-    if (response.ok) return schema.parse(await response.json());
+    if (response.ok || inspect) {
+      const body: unknown = await response.json();
+      inspect?.(body);
+      if (response.ok) return schema.parse(body);
+    }
   } catch {
     /* Never send upstream errors, URLs or token responses to the browser. */
   }
@@ -266,6 +272,7 @@ export async function exchange(
   redirect: string,
   code: string,
   verifier: string,
+  diagnostic?: TikTokDiagnostic,
 ): Promise<Account> {
   const { id, secret } = client(network);
   const common = {
@@ -313,18 +320,31 @@ export async function exchange(
       canPublish: true,
     };
   }
-  const token = await call(tiktok, grant, post({ ...common, client_key: id }));
+  diagnostic?.begin("token");
+  const token = await call(
+    tiktok,
+    grant,
+    post({ ...common, client_key: id }),
+    (body) => diagnostic?.capture(body),
+  );
+  if (diagnostic) diagnostic.stage = "scopes";
   const scopes = token.scope?.split(",");
   if (!scopes?.includes("user.info.basic"))
     throw new ProviderError("Autorize a identificação da conta no TikTok.");
+  diagnostic?.begin("profile");
   const profile = await call(
     "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name",
     z.object({
-      data: z.object({ user: z.object({ open_id: text, display_name: text }) }),
+      data: z.object({
+        user: z.object({ open_id: z.string().optional(), display_name: text }),
+      }),
     }),
     auth(token.access_token),
+    (body) =>
+      diagnostic?.capture(body, token.access_token, token.refresh_token),
   );
-  if (token.open_id !== profile.data.user.open_id)
+  if (diagnostic) diagnostic.stage = "identifier";
+  if (!token.open_id || token.open_id !== profile.data.user.open_id)
     throw new ProviderError("Confira a conta do TikTok.");
   return {
     accessToken: token.access_token,

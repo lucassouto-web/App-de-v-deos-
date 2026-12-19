@@ -5,7 +5,48 @@ import { CheckMarkIcon, ShieldCheckIcon } from "../components/Icons";
 import { ConnectButton, guide } from "../components/AccountConnection";
 import { NetworkIcon } from "../components/NetworkIcon";
 import { useAccounts, useStudio } from "../studio";
+import {
+  readTikTokDiagnostic,
+  tiktokStages,
+  type TikTokDetail,
+} from "../tiktokDiagnostic";
 import { networks, NETWORK_LABELS, type SocialNetwork } from "../types";
+
+function TikTokAlert({ detail }: { detail: TikTokDetail }) {
+  const { stage, error, logId, checks } = detail;
+  return (
+    <div className="toast error tiktok-diagnostic" role="alert">
+      <strong>TikTok · Falha na conexão</strong>
+      <div>
+        Etapa: <strong>{stage}</strong>
+      </div>
+      <div>
+        Código de erro: <code>{error ?? "Não informado"}</code>
+      </div>
+      <div>
+        log_id: <code>{logId ?? "Não informado"}</code>
+      </div>
+      {checks && (
+        <div className="secret-checks">
+          <strong>TIKTOK_CLIENT_SECRET</strong> (sem espaços nas pontas)
+          <ul>
+            <li>
+              É igual ao nome da variável?{" "}
+              <strong>{checks.isName ? "Sim" : "Não"}</strong>
+            </li>
+            <li>
+              Está vazio? <strong>{checks.empty ? "Sim" : "Não"}</strong>
+            </li>
+            <li>
+              Contém caracteres além de letras e números?{" "}
+              <strong>{checks.nonAlphanumeric ? "Sim" : "Não"}</strong>
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function CredentialsPage() {
   const state = useAccounts();
@@ -26,14 +67,26 @@ export function CredentialsPage() {
   );
   const returned = accounts.find((a) => a.network === result.get("network"));
   const oauth = result.get("oauth");
+  const isTikTok = result.get("network") === "tiktok";
+  const [detail] = useState(() =>
+    isTikTok && (oauth === "failed" || oauth === "denied")
+      ? readTikTokDiagnostic(params)
+      : undefined,
+  );
+  const diagnostic =
+    isTikTok &&
+    (oauth === "connected" && returned && !returned.connected
+      ? { stage: tiktokStages.save }
+      : detail);
   useEffect(() => {
     if (result.has("oauth"))
       history.replaceState(
         history.state,
         "",
-        location.pathname + location.hash,
+        location.pathname +
+          (isTikTok && detail ? "#/credenciais" : location.hash),
       );
-  }, [result]);
+  }, [result, isTikTok, detail]);
   useEffect(() => {
     if (open && !loading)
       document
@@ -102,7 +155,10 @@ export function CredentialsPage() {
           </button>
         </div>
       )}
-      {returned &&
+      {diagnostic ? (
+        <TikTokAlert detail={diagnostic} />
+      ) : (
+        returned &&
         oauth &&
         (oauth === "connected" && returned.connected ? (
           <p className="toast" role="status">
@@ -119,7 +175,8 @@ export function CredentialsPage() {
                   ? "Ative a integração antes de entrar."
                   : `Não foi possível conectar. ${guide[returned.network].info} Confira as permissões.`}
           </p>
-        ))}
+        ))
+      )}
       <div className="cred-grid">
         {networks.map((n) => {
           const account = accounts.find((a) => a.network === n);
