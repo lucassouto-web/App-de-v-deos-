@@ -1,11 +1,13 @@
 import { useState, type DragEvent } from "react";
 import { uploadVideo, videoMime } from "../api/client";
 import type { VideoAsset } from "../types";
+import { AlertIcon, ReplaceVideoIcon, UploadVideoIcon } from "./Icons";
 import { VideoPreview } from "./VideoPreview";
 
 interface Props {
   video: VideoAsset | null;
   previewUrl: string | null;
+  duration?: number;
   onUploaded: (
     video: VideoAsset | null,
     localUrl: string | null,
@@ -13,7 +15,12 @@ interface Props {
   ) => void;
 }
 
-export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
+export function UploadPanel({
+  video,
+  previewUrl,
+  duration = 0,
+  onUploaded,
+}: Props) {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -41,7 +48,7 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
     setProgress(null);
     const localUrl = URL.createObjectURL(file);
     try {
-      const duration = await new Promise<number>((resolve, reject) => {
+      const probedDuration = await new Promise<number>((resolve, reject) => {
         const probe = document.createElement("video");
         probe.preload = "metadata";
         probe.onloadedmetadata = () => resolve(probe.duration);
@@ -49,12 +56,12 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
           reject(new Error("O navegador não conseguiu abrir o vídeo."));
         probe.src = localUrl;
       });
-      if (!Number.isFinite(duration) || duration <= 0)
+      if (!Number.isFinite(probedDuration) || probedDuration <= 0)
         throw new Error(
           "Não foi possível ler a duração do vídeo. Exporte novamente em MP4 e tente outra vez.",
         );
       const uploaded = await uploadVideo(file, setProgress);
-      onUploaded(uploaded, localUrl, duration);
+      onUploaded(uploaded, localUrl, probedDuration);
     } catch (err) {
       URL.revokeObjectURL(localUrl);
       setError(
@@ -74,13 +81,40 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
     void handleFile(e.dataTransfer.files?.[0]);
   }
 
+  const hasVideo = Boolean(previewUrl && !loading);
+  const progressPct =
+    progress === null ? null : Math.min(100, Math.floor(progress * 100));
+
   return (
-    <section className="panel">
-      <h2>Upload</h2>
-      <p className="hint">Envie o vídeo uma vez. Depois escolha as redes.</p>
+    <section className="panel panel-studio">
+      <div className="panel-head">
+        <div>
+          <span className="eyebrow">01 · Vídeo</span>
+          <h2>Seu conteúdo</h2>
+        </div>
+        {hasVideo && (
+          <span className="status-tag status-sent">
+            <span className="status-dot" aria-hidden="true" />
+            Pronto
+          </span>
+        )}
+      </div>
+      <p className="hint">
+        Envie o arquivo uma vez. O mesmo vídeo será entregue nas redes
+        selecionadas.
+      </p>
+
+      {hasVideo && previewUrl ? (
+        <VideoPreview
+          src={previewUrl}
+          fileName={video?.originalName}
+          size={video?.size}
+          duration={duration}
+        />
+      ) : null}
 
       <label
-        className={`dropzone${dragging ? " dragging" : ""}`}
+        className={`dropzone${dragging ? " dragging" : ""}${loading ? " uploading" : ""}${hasVideo ? " dropzone-compact" : ""}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -98,33 +132,58 @@ export function UploadPanel({ video, previewUrl, onUploaded }: Props) {
             e.target.value = "";
           }}
         />
-        <div>
-          <strong>
-            {loading
-              ? progress === null
-                ? "Preparando…"
-                : `Enviando… ${Math.floor(progress * 100)}%`
-              : "Toque ou solte o vídeo aqui"}
-          </strong>
-          {loading && progress !== null && (
-            <progress
-              max={1}
-              value={progress}
-              aria-label="Progresso do envio"
-            />
-          )}
-          <p>MP4 ou MOV · até 64 MB</p>
-        </div>
+        {hasVideo ? (
+          <div className="dropzone-compact-inner">
+            <ReplaceVideoIcon />
+            <span>Trocar vídeo ou soltar novo arquivo</span>
+          </div>
+        ) : (
+          <div className="dropzone-inner">
+            <span className="dropzone-icon">
+              <UploadVideoIcon />
+            </span>
+            <strong>
+              {loading
+                ? progressPct === null
+                  ? "Preparando…"
+                  : `Enviando… ${progressPct}%`
+                : dragging
+                  ? "Solte para enviar"
+                  : "Toque ou solte o vídeo aqui"}
+            </strong>
+            <p>
+              {loading
+                ? "Transferindo arquivo em partes seguras"
+                : "MP4 ou MOV · até 64 MB · 9:16 ou horizontal"}
+            </p>
+            {loading && (
+              <div
+                className="upload-progress"
+                role="progressbar"
+                aria-label="Progresso do envio"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPct ?? 0}
+              >
+                <div
+                  className={`upload-progress-bar${progressPct === null ? "" : " upload-progress-bar-determinate"}`}
+                  style={
+                    progressPct === null
+                      ? undefined
+                      : { width: `${progressPct}%` }
+                  }
+                />
+              </div>
+            )}
+          </div>
+        )}
       </label>
 
       {error ? (
         <div className="toast error" role="alert">
-          {error}
+          <AlertIcon />
+          <span>{error}</span>
         </div>
-      ) : null}
-
-      {previewUrl ? (
-        <VideoPreview src={previewUrl} fileName={video?.originalName} />
       ) : null}
     </section>
   );

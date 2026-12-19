@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listQueue, removeFromQueue } from "../api/client";
+import { AlertIcon } from "../components/Icons";
 import { QueueList } from "../components/QueueList";
 import type { Publication } from "../types";
 
@@ -43,17 +44,30 @@ export function QueuePage() {
   }
 
   return (
-    <section className="panel">
-      <h2>Fila</h2>
-      <p className="hint">
-        Mantenha o PulsePost aberto para executar a fila. Se fechar, ela
-        continua quando você voltar.
-      </p>
+    <main className="panel page-narrow">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">Agendamento</span>
+          <h1>Fila de envio</h1>
+          <p className="hint">
+            Mantenha o PulsePost aberto para executar a fila. Se fechar, ela
+            continua quando você voltar.
+          </p>
+        </div>
+        {items && items.length > 0 && (
+          <span className="count-tag">
+            {items.length} {items.length === 1 ? "vídeo" : "vídeos"}
+          </span>
+        )}
+      </div>
+
       {error ? (
         <div className="toast error" role="alert">
-          {error}
+          <AlertIcon />
+          <span>{error}</span>
         </div>
       ) : null}
+
       {items === null ? (
         !error && (
           <p className="empty" role="status">
@@ -63,6 +77,6 @@ export function QueuePage() {
       ) : (
         <QueueList items={items} onRemove={onRemove} busyId={busyId} />
       )}
-    </section>
+    </main>
   );
 }

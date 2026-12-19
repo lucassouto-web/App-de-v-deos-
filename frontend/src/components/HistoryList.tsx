@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { NETWORK_LABELS, type Publication } from "../types";
+import { ArrowRightIcon, HistoryEmptyArt } from "./Icons";
+import { NetworkIcon } from "./NetworkIcon";
 import { StatusBadge } from "./StatusBadge";
 
 interface Props {
@@ -9,47 +11,69 @@ interface Props {
 export function HistoryList({ items }: Props) {
   if (!items.length) {
     return (
-      <p className="empty">
-        Nenhuma publicação ainda. <Link to="/">Envie seu primeiro vídeo</Link>.
-      </p>
+      <div className="empty-state">
+        <HistoryEmptyArt />
+        <h3>Nenhuma publicação ainda</h3>
+        <p>
+          Quando você enviar seu primeiro vídeo, o status detalhado de cada rede
+          aparecerá aqui.
+        </p>
+        <Link to="/" className="btn btn-primary">
+          Publicar primeiro vídeo
+          <ArrowRightIcon />
+        </Link>
+      </div>
     );
   }
 
   return (
     <div className="list">
       {items.map((item) => (
-        <article key={item.id} className="item">
+        <article key={item.id} className="item history-item">
           <div className="item-head">
-            <div>
-              <div className="item-title">{item.title}</div>
+            <div className="item-copy">
+              <div className="item-title">
+                {item.title || "Vídeo sem título"}
+              </div>
               <div className="item-meta">
                 {new Date(item.createdAt).toLocaleString("pt-BR", {
                   dateStyle: "short",
                   timeStyle: "short",
                 })}
-                {item.caption ? ` · ${item.caption.slice(0, 80)}` : ""}
+                {item.caption
+                  ? ` · ${item.caption.slice(0, 90)}${item.caption.length > 90 ? "…" : ""}`
+                  : ""}
               </div>
             </div>
             <StatusBadge status={item.status} />
           </div>
 
-          <div className="list" style={{ marginTop: 10 }}>
+          <div className="results-list">
             {item.results.map((result) => (
-              <div key={`${item.id}-${result.network}`}>
-                <div className="row" style={{ justifyContent: "space-between" }}>
-                  <strong style={{ fontSize: "0.88rem" }}>
-                    {NETWORK_LABELS[result.network]}
-                  </strong>
+              <div
+                key={`${item.id}-${result.network}`}
+                className="result-row"
+              >
+                <div className="result-head">
+                  <div className="result-network">
+                    <NetworkIcon network={result.network} size="sm" />
+                    <strong>{NETWORK_LABELS[result.network]}</strong>
+                  </div>
                   <StatusBadge status={result.status} />
                 </div>
                 {result.message ? (
-                  <p className="item-meta">{result.message}</p>
+                  <p className="result-message">{result.message}</p>
                 ) : null}
                 {result.errorLog ? (
                   <div className="error-log">{result.errorLog}</div>
                 ) : null}
                 {result.manualInstructions ? (
-                  <div className="manual-box">{result.manualInstructions}</div>
+                  <div className="manual-box">
+                    <span className="manual-box-label">
+                      Concluir manualmente
+                    </span>
+                    <div>{result.manualInstructions}</div>
+                  </div>
                 ) : null}
               </div>
             ))}

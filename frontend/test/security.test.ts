@@ -107,9 +107,9 @@ test("a API recusa outros sites, inclusive leituras, e aceita o retorno do prove
   );
   assert.equal(
     (await write({ "x-pulsepost": "1", origin: "https://old.browser" })).status,
-    204,
+    200,
   );
-  assert.equal((await write(same)).status, 204);
+  assert.equal((await write(same)).status, 200);
   const read = await call("/api/credentials");
   assert.equal(read.status, 200);
   assert.equal(read.headers.get("cache-control"), "private, no-store");

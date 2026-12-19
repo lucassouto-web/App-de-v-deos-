@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  discardUpload,
+  requestQueueRun,
+} from "../api/client";
 import { PublishForm } from "../components/PublishForm";
 import { UploadPanel } from "../components/UploadPanel";
-import { discardUpload, requestQueueRun } from "../api/client";
 import type { Publication, VideoAsset } from "../types";
 
 export function HomePage() {
@@ -11,6 +14,7 @@ export function HomePage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const unpublished = useRef<string | null>(null);
+
   useEffect(
     () => () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -50,10 +54,11 @@ export function HomePage() {
   }
 
   return (
-    <div className="home-grid">
+    <main className="home-grid">
       <UploadPanel
         video={video}
         previewUrl={previewUrl}
+        duration={duration}
         onUploaded={onUploaded}
       />
       <PublishForm
@@ -61,6 +66,6 @@ export function HomePage() {
         duration={duration}
         onPublished={onPublished}
       />
-    </div>
+    </main>
   );
 }
