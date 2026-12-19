@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sql } from "./db.ts";
 import { InputError } from "./accounts.ts";
+import { readBody } from "./body.ts";
 
 const limit = 3 * 1024 * 1024;
 const metadata = z.object({
@@ -49,23 +50,9 @@ export async function appendPart(
     .nonnegative()
     .max(64 * 1024 * 1024)
     .parse(query.get("offset"));
-  if (Number(request.headers.get("content-length")) > limit)
-    throw new InputError("Parte muito grande.");
-  const reader = request.body?.getReader();
-  if (!reader) throw new InputError("Parte vazia.");
-  const blocks: Uint8Array[] = [];
-  let length = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.length;
-    if (length > limit) {
-      await reader.cancel();
-      throw new InputError("Parte muito grande.");
-    }
-    blocks.push(value);
-  }
-  const bytes = Buffer.concat(blocks);
+  const bytes = await readBody(request, limit, "Parte muito grande.");
+  const length = bytes.length;
+  if (!length) throw new InputError("Parte vazia.");
   if (!offset && bytes.toString("ascii", 4, 8) !== "ftyp")
     throw new InputError("Selecione um vídeo MP4 ou MOV válido.");
   const rows = await sql(

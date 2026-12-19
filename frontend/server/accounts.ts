@@ -21,12 +21,15 @@ export const networks = ["youtube", "instagram", "tiktok"] as const;
 export class InputError extends Error {}
 type Row = { network: Network; connection_id: string; sealed: string };
 
-function callback(network: Network) {
-  // Never trust the proxy's Host or a redirect URI supplied by the browser.
-  const origin = process.env.CURSOR_APP_ID
+// Never trust the proxy's Host or a redirect URI supplied by the browser.
+export function appOrigin() {
+  return process.env.CURSOR_APP_ID
     ? "https://pulsepost.apps.grok.bot"
     : process.env.APP_ORIGIN || "http://localhost:5173";
-  return new URL(`/api/oauth/${network}`, origin).href;
+}
+
+function callback(network: Network) {
+  return new URL(`/api/oauth/${network}`, appOrigin()).href;
 }
 
 // Derive a distinct key per provider and viewer. A database dump alone cannot
