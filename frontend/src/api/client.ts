@@ -96,6 +96,32 @@ export function creatorInfo(): Promise<CreatorInfo> {
   return request("/api/creator");
 }
 
-export function getAuthUrl(network: SocialNetwork): Promise<{ url: string }> {
-  return request(`/api/credentials?network=${network}`, { method: "POST" });
+const loginHosts: Record<SocialNetwork, string> = {
+  youtube: "accounts.google.com",
+  instagram: "www.facebook.com",
+  tiktok: "www.tiktok.com",
+};
+
+// The page navigates to this address, so never follow anything other than the
+// network's own HTTPS login page (no javascript:, data: or open redirects).
+export function loginUrl(network: SocialNetwork, value: unknown) {
+  let url: URL | undefined;
+  try {
+    url = new URL(String(value));
+  } catch {
+    /* rejected below */
+  }
+  if (url?.protocol !== "https:" || url.host !== loginHosts[network])
+    throw new Error("Endereço de login inesperado. Atualize a página.");
+  return url.href;
+}
+
+export async function getAuthUrl(
+  network: SocialNetwork,
+): Promise<{ url: string }> {
+  const { url } = await request<{ url: unknown }>(
+    `/api/credentials?network=${network}`,
+    { method: "POST" },
+  );
+  return { url: loginUrl(network, url) };
 }

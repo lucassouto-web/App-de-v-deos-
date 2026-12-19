@@ -252,6 +252,33 @@ export async function exchange(
   };
 }
 
+const revocation: Partial<Record<Network, string>> = {
+  youtube: "https://oauth2.googleapis.com/revoke",
+  tiktok: "https://open.tiktokapis.com/v2/oauth/revoke/",
+};
+
+// Best effort, after the local grant is already deleted. Meta page tokens can
+// only be removed by the person in the Business Integrations settings.
+export async function revoke(network: Network, account: Account) {
+  const url = revocation[network];
+  if (!url) return;
+  const { id, secret } = client(network);
+  const fields: Record<string, string> =
+    network === "youtube"
+      ? { token: account.refreshToken || account.accessToken }
+      : { client_key: id, client_secret: secret, token: account.accessToken };
+  try {
+    const response = await fetch(url, {
+      ...post(fields),
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    await response.body?.cancel();
+  } catch {
+    /* The provider settings page remains the fallback. */
+  }
+}
+
 export async function refresh(
   network: Network,
   account: Account,

@@ -12,7 +12,7 @@ Abra **Contas → Como ativar o login**. Configure cada aplicativo no painel da 
 | [Instagram / Meta](https://developers.facebook.com/apps/) | Facebook Login for Business. Em Configurações básicas, use o ID e o segredo do **app Meta** em `INSTAGRAM_CLIENT_ID` e `INSTAGRAM_CLIENT_SECRET`. Em Configurações do login, crie uma configuração de token de usuário e salve seu ID em `META_CONFIG_ID`. | `https://pulsepost.apps.grok.bot/api/oauth/instagram` |
 | [TikTok for Developers](https://developers.tiktok.com/apps/) | Login Kit Web + Content Posting API (Direct Post). Em App details, copie Client key para `TIKTOK_CLIENT_KEY` e Client secret para `TIKTOK_CLIENT_SECRET`. | `https://pulsepost.apps.grok.bot/api/oauth/tiktok` |
 
-Atualize **Contas**, toque em **Entrar com…** e autorize no mesmo navegador em que abriu o app privado. Confira o perfil antes de publicar. Desconectar apaga o vínculo local e invalida o destino dos agendamentos existentes; para revogar a autorização no provedor, remova o aplicativo também nas configurações da rede. Não é possível cancelar um envio já iniciado.
+Atualize **Contas**, toque em **Entrar com…** e autorize no mesmo navegador em que abriu o app privado. Confira o perfil antes de publicar. Desconectar apaga o vínculo local, invalida o destino dos agendamentos existentes e pede ao Google ou ao TikTok que revogue o acesso. Na Meta, ou se a revogação falhar, remova o aplicativo também nas configurações da rede. Não é possível cancelar um envio já iniciado.
 
 - **Google:** autorize `youtube.readonly` (canal e processamento) e `youtube.upload`. A visibilidade inicial é privada. O Google pode restringir uploads de projetos não auditados a vídeos privados. [Documentação](https://developers.google.com/youtube/v3/docs/videos/insert).
 - **Meta:** na configuração, inclua `instagram_basic`, `instagram_content_publish`, `pages_read_engagement`, `pages_show_list`. Autorize uma única Página ligada a uma conta profissional Business/Creator, com direito de publicar. Solicite a revisão/acesso avançado quando exigido. O [envio de Reels sem expor o vídeo por uma URL pública](https://developers.facebook.com/documentation/instagram-platform/content-publishing/resumable-uploads) usa Facebook Login for Business, não as chaves do produto Instagram Login.
@@ -26,7 +26,7 @@ Agende para os próximos 30 dias. A versão hospedada processa uma rede por vez 
 
 ## Desenvolvimento local
 
-Node.js 22.12+ e npm. A identidade de desenvolvimento é fictícia; não exponha o servidor local à internet. Sem credenciais aparecem as instruções de configuração. Não há sucesso simulado em produção.
+Node.js 22.12+ e npm. A identidade de desenvolvimento é fictícia e só é aceita em `localhost`, `127.0.0.1`, `[::1]` ou no host de `APP_ORIGIN`; não exponha o servidor local à internet. Sem credenciais aparecem as instruções de configuração. Não há sucesso simulado em produção.
 
 ```sh
 cp .env.example backend/.env
@@ -50,6 +50,7 @@ frontend/
   src/                   React, cliente HTTP, telas e estilos
   test/                  testes sem contas ou publicações reais
 docs/COMPONENTES.md       fluxo e rotas
+docs/SEGURANCA.md         ameaças, correções e riscos aceitos
 ```
 
-O banco local usa `backend/.pglite/`. Os dados fictícios do esqueleto em JSON não são importados. Veja [componentes e rotas](docs/COMPONENTES.md).
+O banco local usa `backend/.pglite/`. Os dados fictícios do esqueleto em JSON não são importados. Veja [componentes e rotas](docs/COMPONENTES.md) e [segurança](docs/SEGURANCA.md).
