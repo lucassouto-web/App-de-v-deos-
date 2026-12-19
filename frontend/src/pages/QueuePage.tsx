@@ -38,7 +38,10 @@ export function QueuePage() {
   return (
     <section className="panel">
       <h2>Fila</h2>
-      <p className="hint">Pendentes, agendados e em processamento.</p>
+      <p className="hint">
+        Mantenha o PulsePost aberto para executar a fila. Se fechar, ela
+        continua quando você voltar.
+      </p>
       {error ? <div className="toast error">{error}</div> : null}
       <QueueList items={items} onRemove={onRemove} busyId={busyId} />
     </section>

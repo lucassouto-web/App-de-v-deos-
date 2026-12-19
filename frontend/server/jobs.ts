@@ -1,0 +1,215 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import type { Publication, NetworkResult } from "../src/types.ts";
+import { getAccount, InputError, networks, statuses } from "./accounts.ts";
+import { sql } from "./db.ts";
+import { publish, checkStatus } from "./publish.ts";
+import { cleanup, readVideo } from "./videos.ts";
+
+const submission = z.object({
+  videoId: z.uuid(),
+  title: z.string().trim().max(100),
+  caption: z.string().trim().max(2200),
+  networks: z
+    .array(z.enum(networks))
+    .min(1)
+    .max(3)
+    .refine((v) => new Set(v).size === v.length),
+  connections: z.partialRecord(z.enum(networks), z.uuid().nullable()),
+  duration: z.number().positive(),
+  scheduledAt: z.iso.datetime().nullish(),
+  youtubePrivacy: z.enum(["private", "unlisted", "public"]),
+  tiktokPrivacy: z.string().max(60).optional(),
+  tiktokConsent: z.boolean().optional(),
+  tiktokManual: z.boolean().optional(),
+});
+type Options = z.infer<typeof submission> & { manual: boolean };
+type Job = { details: Publication; options: Options; interrupted: boolean };
+const active = "details->>'status' IN ('scheduled','pending','processing')";
+
+export async function enqueue(owner: string, body: unknown) {
+  const input = submission.parse(body);
+  const now = new Date().toISOString();
+  const scheduledAt = input.scheduledAt ?? null;
+  if (
+    scheduledAt &&
+    (Date.parse(scheduledAt) <= Date.now() ||
+      Date.parse(scheduledAt) > Date.now() + 30 * 86400000)
+  )
+    throw new InputError("Escolha um horário futuro nos próximos 30 dias.");
+  const accounts = await statuses(owner);
+  let manual = false;
+  for (const network of input.networks) {
+    const account = accounts.find((a) => a.network === network)!;
+    if (account.connectionId !== input.connections[network])
+      throw new InputError("A conta mudou. Recarregue e confirme as redes.");
+    if (network === "tiktok") {
+      manual = !account.canPublish || input.tiktokManual === true;
+      if (!manual && (!input.tiktokPrivacy || !input.tiktokConsent))
+        throw new InputError(
+          "Escolha a privacidade e confirme o envio ao TikTok.",
+        );
+    } else if (!account.canPublish)
+      throw new InputError("Conecte a conta na aba Contas antes de publicar.");
+  }
+  const [video] = await sql<{ filename: string }>(
+    `SELECT filename FROM videos
+    WHERE id=$1 AND owner=$2 AND received=size AND expires_at>now()`,
+    [input.videoId, owner],
+  );
+  if (!video)
+    throw new InputError("Envie um vídeo completo antes de publicar.");
+  const status = scheduledAt ? "scheduled" : "pending";
+  const details: Publication = {
+    id: randomUUID(),
+    videoId: input.videoId,
+    title: input.title || video.filename.slice(0, 100),
+    caption: input.caption,
+    networks: input.networks,
+    status,
+    scheduledAt,
+    results: input.networks.map((network) => ({
+      network,
+      status,
+      updatedAt: now,
+    })),
+    createdAt: now,
+    updatedAt: now,
+  };
+  const saved = await sql(
+    `WITH saved AS (
+    INSERT INTO publications(owner,id,video_id,due_at,details,options)
+    VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING video_id,due_at
+  ) UPDATE videos SET expires_at=saved.due_at+interval '7 days' FROM saved
+    WHERE owner=$1 AND id=saved.video_id RETURNING id`,
+    [
+      owner,
+      details.id,
+      input.videoId,
+      scheduledAt ?? now,
+      JSON.stringify(details),
+      JSON.stringify({ ...input, manual }),
+    ],
+  );
+  if (!saved.length)
+    throw new InputError("Este vídeo já foi colocado na fila.");
+  return details;
+}
+
+export async function list(owner: string, queue: boolean) {
+  const rows = await sql<{ details: Publication }>(
+    `SELECT details FROM publications WHERE owner=$1
+    ${queue ? `AND ${active} ORDER BY due_at` : "ORDER BY created_at DESC LIMIT 100"}`,
+    [owner],
+  );
+  return rows.map((row) => row.details);
+}
+
+export async function cancel(owner: string, id: string | null) {
+  const rows = await sql(
+    `WITH removed AS (
+    DELETE FROM publications WHERE owner=$1 AND id=$2 AND locked_at IS NULL
+    AND details->>'status' IN ('pending','scheduled') RETURNING video_id
+  ) DELETE FROM videos WHERE owner=$1 AND id IN (SELECT video_id FROM removed) RETURNING id`,
+    [owner, z.uuid().parse(id)],
+  );
+  if (!rows.length)
+    throw new InputError("Item não encontrado ou já em processamento.");
+}
+
+async function run(owner: string, job: Job, result: NetworkResult) {
+  const { network, externalId } = result;
+  const { options, details } = job;
+  if (network === "tiktok" && options.manual) {
+    return {
+      status: "manual_required" as const,
+      manualInstructions: `Abra o TikTok ou tiktok.com/upload, selecione o vídeo original, confira a privacidade e publique. Legenda: ${details.caption}`,
+    };
+  }
+  const account = await getAccount(
+    owner,
+    network,
+    options.connections[network],
+  );
+  if (externalId) return checkStatus(network, account, externalId);
+  const video = await readVideo(owner, details.videoId);
+  return publish(
+    network,
+    account,
+    { ...options, title: details.title },
+    video.bytes,
+    video.mime,
+  );
+}
+
+// Claim one destination per invocation. Never retry a write whose result was
+// lost: the remote service may already have created the post.
+export async function tick(owner: string) {
+  await cleanup(owner);
+  const [job] = await sql<Job>(
+    `WITH candidate AS (
+    SELECT id,locked_at IS NOT NULL AS interrupted FROM publications
+    WHERE owner=$1 AND ${active} AND due_at<=now()
+      AND (locked_at IS NULL OR locked_at<now()-interval '10 minutes')
+    ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED
+  ) UPDATE publications p SET locked_at=now(),
+    details=jsonb_set(details,'{status}','"processing"')
+    FROM candidate WHERE p.id=candidate.id AND p.owner=$1
+    RETURNING p.details,p.options,candidate.interrupted`,
+    [owner],
+  );
+  if (!job) return;
+  const { details } = job;
+  const results = details.results;
+  const target =
+    results.find((r) => ["pending", "scheduled"].includes(r.status)) ??
+    results.find((r) => r.status === "processing")!;
+  try {
+    if (job.interrupted)
+      throw new InputError(
+        "Envio interrompido. Confira a rede antes de tentar novamente.",
+      );
+    if (
+      target.status === "processing" &&
+      (!target.externalId ||
+        Date.now() - Date.parse(details.scheduledAt || details.createdAt) >
+          86400000)
+    )
+      throw new InputError(
+        "Sem confirmação. Confira o vídeo na rede antes de tentar novamente.",
+      );
+    const next = await run(owner, job, target);
+    delete target.message;
+    Object.assign(target, next);
+  } catch (error) {
+    delete target.message;
+    target.status = "failed";
+    target.errorLog =
+      error instanceof InputError
+        ? error.message
+        : "Não foi possível confirmar o envio. Confira a conta na rede.";
+  }
+  target.updatedAt = details.updatedAt = new Date().toISOString();
+  const more = results.some((r) => ["pending", "scheduled"].includes(r.status));
+  const processing = more || results.some((r) => r.status === "processing");
+  details.status = processing
+    ? "processing"
+    : results.some((r) => r.status === "failed")
+      ? "failed"
+      : results.some((r) => r.status === "manual_required")
+        ? "manual_required"
+        : "sent";
+  await sql(
+    `WITH saved AS (
+    UPDATE publications SET details=$3,locked_at=NULL,due_at=now()+$4::interval
+      WHERE owner=$1 AND id=$2 RETURNING video_id
+  ) DELETE FROM videos WHERE owner=$1 AND id IN (SELECT video_id FROM saved) AND $5`,
+    [
+      owner,
+      details.id,
+      JSON.stringify(details),
+      more ? "0 seconds" : "1 minute",
+      !processing,
+    ],
+  );
+}

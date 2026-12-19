@@ -1,0 +1,198 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  hkdfSync,
+  randomBytes,
+  randomUUID,
+} from "node:crypto";
+import type { CredentialsPublicStatus } from "../src/types.ts";
+import { sql } from "./db.ts";
+import {
+  authorizationUrl,
+  configured,
+  exchange,
+  refresh,
+  type Network,
+  type Account,
+} from "./providers.ts";
+
+export const networks = ["youtube", "instagram", "tiktok"] as const;
+export class InputError extends Error {}
+type Row = { network: Network; connection_id: string; sealed: string };
+
+function callback(network: Network) {
+  // Never trust the proxy's Host or a redirect URI supplied by the browser.
+  const origin = process.env.CURSOR_APP_ID
+    ? "https://pulsepost.apps.grok.bot"
+    : process.env.APP_ORIGIN || "http://localhost:5173";
+  return new URL(`/api/oauth/${network}`, origin).href;
+}
+
+// Derive a distinct key per provider and viewer. A database dump alone cannot
+// decrypt grants; rotating a provider's client secret requires reconnecting.
+function key(owner: string, network: Network) {
+  const secret = process.env[`${network.toUpperCase()}_CLIENT_SECRET`]?.trim();
+  if (!secret) throw new InputError("Configure o aplicativo desta rede.");
+  return Buffer.from(
+    hkdfSync("sha256", secret, owner, `pulsepost:${network}:v1`, 32),
+  );
+}
+
+function seal(owner: string, network: Network, account: Account) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(owner, network), iv);
+  const data = Buffer.concat([
+    cipher.update(JSON.stringify(account)),
+    cipher.final(),
+  ]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64");
+}
+
+function open(owner: string, row: Row): Account {
+  const data = Buffer.from(row.sealed, "base64");
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    key(owner, row.network),
+    data.subarray(0, 12),
+  );
+  decipher.setAuthTag(data.subarray(12, 28));
+  return JSON.parse(
+    Buffer.concat([
+      decipher.update(data.subarray(28)),
+      decipher.final(),
+    ]).toString(),
+  );
+}
+
+const hash = (state: string) =>
+  createHash("sha256").update(state).digest("hex");
+
+export async function start(owner: string, network: Network) {
+  if (!configured(network))
+    throw new InputError(
+      "Configure o aplicativo desta rede antes de conectar.",
+    );
+  const state = randomBytes(32).toString("base64url");
+  const verifier = randomBytes(48).toString("base64url");
+  const url = authorizationUrl(network, callback(network), state, verifier);
+  await sql(
+    `INSERT INTO oauth_attempts VALUES ($1,$2,$3,$4,now()+interval '10 minutes')
+    ON CONFLICT (owner,network) DO UPDATE SET state_hash=excluded.state_hash,
+    verifier=excluded.verifier, expires_at=excluded.expires_at`,
+    [owner, network, hash(state), verifier],
+  );
+  return { url };
+}
+
+export async function finish(
+  owner: string,
+  network: Network,
+  query: URLSearchParams,
+) {
+  const state = query.get("state");
+  if (!state || state.length !== 43) return "invalid";
+  const [attempt] = await sql<{ verifier: string }>(
+    `DELETE FROM oauth_attempts
+    WHERE owner=$1 AND network=$2 AND state_hash=$3 AND expires_at>now() RETURNING verifier`,
+    [owner, network, hash(state)],
+  );
+  if (!attempt) return "invalid";
+  if (query.has("error") || query.has("error_reason")) return "denied";
+  const code = query.get("code");
+  if (!code || code.length > 4096 || !configured(network)) return "invalid";
+  const account = await exchange(
+    network,
+    callback(network),
+    code,
+    attempt.verifier,
+  );
+  await sql(
+    `INSERT INTO social_accounts VALUES ($1,$2,$3,$4)
+    ON CONFLICT (owner,network) DO UPDATE SET sealed=excluded.sealed, connection_id=excluded.connection_id`,
+    [owner, network, randomUUID(), seal(owner, network, account)],
+  );
+  return "connected";
+}
+
+export async function disconnect(owner: string, network: Network) {
+  await sql(
+    `WITH pending AS (DELETE FROM oauth_attempts WHERE owner=$1 AND network=$2)
+    DELETE FROM social_accounts WHERE owner=$1 AND network=$2`,
+    [owner, network],
+  );
+}
+
+export async function statuses(
+  owner: string,
+): Promise<CredentialsPublicStatus[]> {
+  const rows = await sql<Row>("SELECT * FROM social_accounts WHERE owner=$1", [
+    owner,
+  ]);
+  return networks.map((network) => {
+    const row = rows.find((r) => r.network === network);
+    let account: Account | undefined;
+    if (row && configured(network)) {
+      try {
+        account = open(owner, row);
+      } catch {
+        /* rotated secret */
+      }
+    }
+    const connected =
+      !!account && (account.expiresAt > Date.now() || !!account.refreshToken);
+    return {
+      network,
+      configured: configured(network),
+      connected,
+      canPublish: connected && !!account?.canPublish,
+      connectionId: row?.connection_id ?? null,
+      name: account?.name ?? null,
+      redirectUri: callback(network),
+      needsReconnect: !!row && !connected,
+    };
+  });
+}
+
+export async function getAccount(
+  owner: string,
+  network: Network,
+  expectedId?: string | null,
+) {
+  const [row] = await sql<Row>(
+    "SELECT * FROM social_accounts WHERE owner=$1 AND network=$2",
+    [owner, network],
+  );
+  if (
+    !row ||
+    !configured(network) ||
+    (expectedId !== undefined && row.connection_id !== expectedId)
+  )
+    throw new InputError(
+      "Conta desconectada ou alterada. Confira a aba Contas.",
+    );
+  try {
+    const account = open(owner, row);
+    const margin = account.refreshToken ? 120000 : 0;
+    if (account.expiresAt > Date.now() + margin) return account;
+    const renewed = await refresh(network, account);
+    if (renewed.accountId !== account.accountId) throw new Error();
+    const saved = await sql(
+      `UPDATE social_accounts SET sealed=$4
+      WHERE owner=$1 AND network=$2 AND connection_id=$3 AND sealed=$5 RETURNING connection_id`,
+      [
+        owner,
+        network,
+        row.connection_id,
+        seal(owner, network, renewed),
+        row.sealed,
+      ],
+    );
+    if (!saved.length) throw new Error();
+    return renewed;
+  } catch {
+    throw new InputError(
+      "Não foi possível renovar o acesso. Reconecte a conta.",
+    );
+  }
+}

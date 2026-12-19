@@ -8,11 +8,18 @@ export function HistoryPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    listPublications()
-      .then(setItems)
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Erro ao carregar");
-      });
+    const reload = () =>
+      listPublications()
+        .then((data) => {
+          setItems(data);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : "Erro ao carregar");
+        });
+    void reload();
+    const timer = window.setInterval(reload, 5000);
+    return () => window.clearInterval(timer);
   }, []);
 
   return (

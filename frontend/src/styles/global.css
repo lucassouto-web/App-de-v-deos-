@@ -115,7 +115,10 @@ p {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--muted);
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .nav a.active {
@@ -175,7 +178,10 @@ p {
     linear-gradient(180deg, rgba(11, 110, 79, 0.06), transparent),
     rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .dropzone:hover,
@@ -238,7 +244,7 @@ p {
   margin-bottom: 0.85rem;
 }
 
-.field label {
+.field {
   font-size: 0.82rem;
   font-weight: 650;
 }
@@ -259,34 +265,188 @@ p {
   resize: vertical;
 }
 
-.networks {
+.destinations {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
+  gap: 0.4rem;
+  margin: 0.7rem 0 1rem;
 }
 
-.networks label {
+.destinations label {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.75rem 0.4rem;
+  gap: 0.7rem;
+  padding: 0.55rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.75);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 
-.networks label:has(input:checked) {
+.destinations label:has(input:checked) {
   border-color: var(--accent);
   background: rgba(11, 110, 79, 0.12);
 }
 
-.networks input {
+input[type="checkbox"] {
   accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.destinations input,
+.accounts .badge {
+  margin-left: auto;
+}
+.destinations small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+.destinations label:has(input:disabled) {
+  cursor: default;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+}
+.setup a,
+.choice a,
+.manage {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.manage {
+  font-size: 0.85rem;
+}
+.icon {
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.icon-youtube {
+  background: white;
+  border: 1px solid var(--line);
+}
+.icon-instagram {
+  background: linear-gradient(35deg, #ffad28, #e41667 48%, #683bec);
+}
+.icon-tiktok {
+  background: #101015;
+}
+.accounts {
+  max-width: 740px;
+  margin-inline: auto;
+}
+.accounts h2 {
+  font-size: 1.55rem;
+}
+.accounts .item {
+  padding: 1rem;
+  background: white;
+}
+.accounts .item p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 0.75rem 0;
+}
+.accounts .toast {
+  margin-bottom: 1rem;
+}
+.accounts h3 {
+  font-size: 1.05rem;
+}
+.setup {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  margin-top: 1rem;
+}
+.setup summary,
+.callback button {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+.setup ol {
+  margin-bottom: 0;
+  padding-left: 1.25rem;
+}
+.setup li + li {
+  margin-top: 0.6rem;
+}
+.callback {
+  background: var(--bg0);
+  padding: 0.5rem;
+  border-radius: 6px;
+  margin-top: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.callback button {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.item,
+.panel,
+.destinations span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dropzone {
+  text-align: center;
+}
+.dropzone:focus-within {
+  outline: 2px solid var(--accent);
+}
+.dropzone input {
+  width: 100%;
+  height: 100%;
+}
+.app-shell header .btn {
+  font-size: 0.85rem;
+  padding: 0.65rem 0.9rem;
+  background: white;
+  white-space: nowrap;
+}
+.field input,
+.field textarea,
+.field select {
+  font-weight: 500;
+  font-size: 1rem;
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .accounts .badge {
+    font-size: 0.6rem;
+  }
+  .accounts .item {
+    padding: 0.7rem;
+  }
+  .app-shell header .btn {
+    padding: 0.6rem;
+    font-size: 0.78rem;
+  }
+  .brand {
+    font-size: 1.4rem;
+  }
 }
 
 .row {
@@ -303,7 +463,10 @@ p {
   padding: 0.8rem 1.2rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background 0.15s ease;
 }
 
 .btn:active {

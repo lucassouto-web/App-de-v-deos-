@@ -1,4 +1,5 @@
 import type {
+  CreatorInfo,
   CredentialsPublicStatus,
   Publication,
   SocialNetwork,
@@ -6,7 +7,9 @@ import type {
 } from "../types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const headers = new Headers(init?.headers);
+  headers.set("X-PulsePost", "1");
+  const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     let message = `Erro ${res.status}`;
     try {
@@ -23,9 +26,24 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export async function uploadVideo(file: File): Promise<VideoAsset> {
-  const form = new FormData();
-  form.append("video", file);
-  return request<VideoAsset>("/api/upload", { method: "POST", body: form });
+  const video = await request<VideoAsset>("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      originalName: file.name,
+      mimeType: file.type,
+      size: file.size,
+    }),
+  });
+  // Stay below serverless request limits, including for videos from a phone.
+  const chunk = 3 * 1024 * 1024;
+  for (let offset = 0; offset < file.size; offset += chunk) {
+    await request<void>(`/api/upload?id=${video.id}&offset=${offset}`, {
+      method: "PUT",
+      body: file.slice(offset, offset + chunk),
+    });
+  }
+  return video;
 }
 
 export async function createPublication(input: {
@@ -34,6 +52,12 @@ export async function createPublication(input: {
   caption: string;
   networks: SocialNetwork[];
   scheduledAt?: string | null;
+  connections: Partial<Record<SocialNetwork, string | null>>;
+  duration: number;
+  youtubePrivacy: "private" | "unlisted" | "public";
+  tiktokPrivacy?: string;
+  tiktokConsent?: boolean;
+  tiktokManual?: boolean;
 }): Promise<Publication> {
   return request<Publication>("/api/publications", {
     method: "POST",
@@ -51,33 +75,27 @@ export async function listQueue(): Promise<Publication[]> {
 }
 
 export async function removeFromQueue(id: string): Promise<void> {
-  await request<void>(`/api/queue/${id}`, { method: "DELETE" });
+  await request<void>(`/api/queue?id=${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function listCredentials(): Promise<CredentialsPublicStatus[]> {
   return request<CredentialsPublicStatus[]>("/api/credentials");
 }
 
-export async function saveCredentials(
-  network: SocialNetwork,
-  body: {
-    clientId?: string;
-    clientSecret?: string;
-    accessToken?: string;
-    refreshToken?: string;
-    extra?: Record<string, string>;
-    connected?: boolean;
-  },
-): Promise<CredentialsPublicStatus> {
-  return request<CredentialsPublicStatus>(`/api/credentials/${network}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+export function processQueue(): Promise<void> {
+  return request("/api/queue", { method: "POST" });
 }
 
-export async function getAuthUrl(
-  network: SocialNetwork,
-): Promise<{ url: string; hint: string }> {
-  return request(`/api/credentials/${network}/auth-url`);
+export function disconnect(network: SocialNetwork): Promise<void> {
+  return request(`/api/credentials?network=${network}`, { method: "DELETE" });
+}
+
+export function creatorInfo(): Promise<CreatorInfo> {
+  return request("/api/creator");
+}
+
+export function getAuthUrl(network: SocialNetwork): Promise<{ url: string }> {
+  return request(`/api/credentials?network=${network}`, { method: "POST" });
 }
