@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getIdentity } from "../cursor/identity.ts";
+import { getIdentity } from "../cursor/identity.js";
 import {
   appOrigin,
   disconnect,
@@ -9,19 +9,19 @@ import {
   networks,
   start,
   statuses,
-} from "./accounts.ts";
-import { readBody } from "./body.ts";
-import { cancel, enqueue, list, tick } from "./jobs.ts";
+} from "./accounts.js";
+import { readBody } from "./body.js";
+import { cancel, enqueue, list, tick } from "./jobs.js";
 import {
   appendPart,
   createVideo,
   discardVideo,
   uploadStatus,
-} from "./videos.ts";
-import { creatorInfo } from "./publish.ts";
-import { boards, ProviderError } from "./providers.ts";
-import { sql } from "./db.ts";
-import { defaults, type Preferences } from "../src/types.ts";
+} from "./videos.js";
+import { creatorInfo } from "./publish.js";
+import { boards, ProviderError } from "./providers.js";
+import { sql } from "./db.js";
+import { defaults, type Preferences } from "../src/types.js";
 
 const preferences = z.strictObject({
   displayName: z.string().trim().max(60),
@@ -75,6 +75,11 @@ export async function handle(request: Request): Promise<Response> {
   const method = request.method;
   if (route === "/api/health") return json({ ok: true });
   const viewer = await getIdentity(request);
+  if (!viewer.verified && viewer.reason === "issuer_unreachable")
+    return json(
+      { error: "O Grok Build não conseguiu verificar sua sessão agora." },
+      503,
+    );
   if (
     !viewer.verified ||
     viewer.kind !== "person" ||
@@ -142,7 +147,14 @@ export async function handle(request: Request): Promise<Response> {
               ),
             ),
           );
-        return json(await statuses(owner));
+        try {
+          return json(await statuses(owner));
+        } catch {
+          return json(
+            { error: "O banco de contas está indisponível no momento." },
+            503,
+          );
+        }
       case "POST /api/credentials":
         if (viewer.stage === "preview")
           throw new InputError("Conecte a conta no app publicado.");

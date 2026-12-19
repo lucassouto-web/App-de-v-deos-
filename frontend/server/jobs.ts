@@ -5,11 +5,11 @@ import {
   NETWORK_LABELS,
   type Publication,
   type NetworkResult,
-} from "../src/types.ts";
-import { getAccount, InputError, networks, statuses } from "./accounts.ts";
-import { sql } from "./db.ts";
-import { publish, checkStatus } from "./publish.ts";
-import { cleanup, readVideo } from "./videos.ts";
+} from "../src/types.js";
+import { getAccount, InputError, networks, statuses } from "./accounts.js";
+import { sql } from "./db.js";
+import { publish, checkStatus } from "./publish.js";
+import { cleanup, readVideo } from "./videos.js";
 
 const submission = z.object({
   videoId: z.uuid(),

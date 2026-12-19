@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { sql } from "./db.ts";
-import { InputError } from "./accounts.ts";
-import { readBody } from "./body.ts";
-import { imageLimit } from "../src/types.ts";
+import { sql } from "./db.js";
+import { InputError } from "./accounts.js";
+import { readBody } from "./body.js";
+import { imageLimit } from "../src/types.js";
 
 const limit = 3 * 1024 * 1024;
 const quota = 12;

@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { NETWORK_LABELS as labels, type SocialNetwork } from "../src/types.ts";
+import {
+  NETWORK_LABELS as labels,
+  oauthKeys,
+  type SocialNetwork,
+} from "../src/types.js";
 
 export type Network = SocialNetwork;
 export type Account = {
@@ -44,25 +48,13 @@ function client(network: Network) {
   };
 }
 
-const keyNames: Record<Network, string[]> = {
-  youtube: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
-  instagram: [
-    "INSTAGRAM_CLIENT_ID",
-    "INSTAGRAM_CLIENT_SECRET",
-    "META_CONFIG_ID",
-  ],
-  tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
-  pinterest: ["PINTEREST_CLIENT_ID", "PINTEREST_CLIENT_SECRET"],
-};
-
 // Names only: values never leave the server.
 export function missingKeys(network: Network) {
-  return keyNames[network].filter((name) => !process.env[name]?.trim());
+  return oauthKeys[network].filter((name) => !process.env[name]?.trim());
 }
 
 export function configured(network: Network) {
-  const { id, secret, config } = client(network);
-  return !!(id && secret && (network !== "instagram" || config));
+  return missingKeys(network).length === 0;
 }
 
 export function notConfiguredMessage(network: Network) {

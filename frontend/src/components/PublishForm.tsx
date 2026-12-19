@@ -20,6 +20,7 @@ import {
 import { CalendarIcon, CheckMarkIcon, ArrowRightIcon } from "./Icons";
 import { NetworkIcon } from "./NetworkIcon";
 import { ManualActions } from "./ManualActions";
+import { ConnectButton } from "./AccountConnection";
 
 const privacyLabels: Record<string, string> = {
   PUBLIC_TO_EVERYONE: "Todos",
@@ -94,7 +95,8 @@ export function PublishForm() {
   const { draft, setDraft, settings, pending, setPending } = useStudio();
   const { media, title, caption, selected, schedule, when } = draft;
   const kind = draft.kind ?? settings.media;
-  const { accounts, loading, error: accountsError, reload } = useAccounts();
+  const state = useAccounts();
+  const { accounts, loading, error: accountsError, reload } = state;
   const navigate = useNavigate();
   const [creator, setCreator] = useState<CreatorInfo | null>(null);
   const [fallback, setFallback] = useState(false);
@@ -359,11 +361,11 @@ export function PublishForm() {
                 type="button"
                 onClick={reload}
               >
-                Tentar de novo
+                Atualizar contas
               </button>
             </div>
           )}
-          {!loading && !!manual.length && (
+          {!!manual.length && (
             <div className="manual-note">
               <strong>{names(manual)} · Manual</strong>
               <p>
@@ -385,13 +387,12 @@ export function PublishForm() {
                     </p>
                   );
                 return (
-                  <Link
+                  <ConnectButton
                     key={n}
-                    className="manage"
-                    to={`/credenciais?rede=${n}`}
-                  >
-                    Conectar {NETWORK_LABELS[n]} <ArrowRightIcon />
-                  </Link>
+                    network={n}
+                    state={state}
+                    surface="studio"
+                  />
                 );
               })}
             </div>

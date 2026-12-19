@@ -5,6 +5,18 @@ export const networks = [
   "pinterest",
 ] as const;
 export type SocialNetwork = (typeof networks)[number];
+// Public registration details only. Values are read exclusively on the server.
+export const publishedOrigin = "https://pulsepost.apps.grok.bot";
+export const oauthKeys: Record<SocialNetwork, string[]> = {
+  youtube: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
+  instagram: [
+    "INSTAGRAM_CLIENT_ID",
+    "INSTAGRAM_CLIENT_SECRET",
+    "META_CONFIG_ID",
+  ],
+  tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
+  pinterest: ["PINTEREST_CLIENT_ID", "PINTEREST_CLIENT_SECRET"],
+};
 export type MediaKind = "video" | "image";
 export const imageLimit = 10 * 1024 * 1024;
 

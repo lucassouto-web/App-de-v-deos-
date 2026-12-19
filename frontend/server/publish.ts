@@ -1,6 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
-import { graph, pinterest, type Account, type Network } from "./providers.ts";
-import { imageLimit } from "../src/types.ts";
+import { graph, pinterest, type Account, type Network } from "./providers.js";
+import { imageLimit } from "../src/types.js";
 
 type Post = {
   title: string;

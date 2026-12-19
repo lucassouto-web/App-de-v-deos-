@@ -1,4 +1,4 @@
-import { InputError } from "./accounts.ts";
+import { InputError } from "./accounts.js";
 
 // Content-Length is optional (chunked bodies), so the limit is enforced on the
 // bytes actually read, not on the header.

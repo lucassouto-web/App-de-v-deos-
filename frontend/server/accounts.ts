@@ -6,8 +6,12 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto";
-import { networks, type CredentialsPublicStatus } from "../src/types.ts";
-import { sql } from "./db.ts";
+import {
+  networks,
+  publishedOrigin,
+  type CredentialsPublicStatus,
+} from "../src/types.js";
+import { sql } from "./db.js";
 import {
   authorizationUrl,
   configured,
@@ -18,7 +22,7 @@ import {
   revoke,
   type Network,
   type Account,
-} from "./providers.ts";
+} from "./providers.js";
 
 export { networks };
 export class InputError extends Error {}
@@ -26,8 +30,8 @@ type Row = { network: Network; connection_id: string; sealed: string };
 
 // Never trust the proxy's Host or a redirect URI supplied by the browser.
 export function appOrigin() {
-  return process.env.CURSOR_APP_ID
-    ? "https://pulsepost.apps.grok.bot"
+  return process.env.CURSOR_APP_ID || process.env.VERCEL
+    ? publishedOrigin
     : process.env.APP_ORIGIN || "http://localhost:5173";
 }
 

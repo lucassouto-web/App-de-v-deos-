@@ -61,22 +61,24 @@ Regras do código: tipos `video/mp4` e `video/quicktime`; tamanho de 12 bytes a 
 
 | ID | Caso | Esperado |
 |---|---|---|
-| AC-01 | Secrets ausentes (todas as redes) | As quatro redes continuam visíveis. **Conectar** abre instruções e o endereço de retorno da rede; **Verificar configuração** atualiza o estado. |
+| AC-01 | Secrets ausentes (todas as redes) | Em Contas, Perfil e na rede selecionada, **Configurar** abre instruções e o endereço de retorno sem navegar; **Verificar configuração** atualiza o estado. |
 | AC-02 | Secrets ausentes numa rede | Só essa rede fica indisponível; as outras continuam. |
 | AC-03 | Secret ausente via API | `POST /api/credentials?network=x` 400 "Configure o aplicativo desta rede." Nenhum estado pendente gravado. |
 | AC-04 | Instagram sem `META_CONFIG_ID` | Rede indisponível. |
-| AC-05 | Sem secrets no cliente | Buscar nos bundles `dist/` por `CLIENT_SECRET`, `CLIENT_KEY` e valores; ausentes. Nenhuma variável `VITE_` com credencial. |
+| AC-05 | Sem secrets no cliente | Somente os nomes das chaves podem aparecer no guia e no bundle. Nenhum valor de chave ou token, nem variável `VITE_` com credencial. |
 | AC-06 | Rede inválida | `?network=foo` 400; `/api/oauth/foo` 404. |
 | AC-07 | Prévia | `POST /api/credentials` 400 "Conecte a conta no app publicado." |
 | AC-08 | URIs exibidas | Iguais às da tabela do README, sem barra final. |
+| AC-09 | Falha de consulta | Simular 503: repetir GET uma vez, exibir um aviso e **Atualizar contas**, manter **Ver opções** por rede. Não iniciar POST automaticamente. |
+| AC-10 | Perfil e rascunho | Com uma rede pronta, o botão de Perfil inicia o login dessa rede. Com alterações, autorizar em outra aba e voltar. Atualizar o status sem descartar os dados locais. |
 
 ### 3.2 Com credenciais, após autorização (fase C)
 
-Executar uma vez por rede (YouTube, Instagram, TikTok), com o responsável fazendo o login.
+Executar uma vez por rede (YouTube, Instagram, TikTok, Pinterest), com o responsável fazendo o login.
 
 | ID | Caso | Passos | Esperado |
 |---|---|---|---|
-| CN-01 | Conectar | **Entrar com…**, login e consentimento no site oficial no mesmo navegador | Retorno em `/?oauth=ok&network=…#/credenciais`; perfil (nome/canal/@) correto e "Conectado". URL final sem `code`/`state`. |
+| CN-01 | Conectar | **Conectar**, login e consentimento no site oficial no mesmo navegador | Retorno em `/?oauth=connected&network=…#/credenciais` (Pinterest: clicar em Voltar às contas); perfil correto e conta conectada. URL da tela de contas sem `code`/`state`. |
 | CN-02 | Escopos | Conferir permissões concedidas | Google: `youtube.readonly` e `youtube.upload`. Meta: quatro permissões e uma Página com conta profissional. TikTok: `user.info.basic` e `video.publish`. |
 | CN-03 | Permissão parcial | Desmarcar um escopo no consentimento | Falha tratada (`oauth=failed`); nenhuma conta vinculada. |
 | CN-04 | Atualizar a página | Recarregar | Estado persistido; a referência do vínculo é opaca; sem token na resposta. |

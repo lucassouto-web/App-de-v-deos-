@@ -7,7 +7,7 @@ import {
   type SetStateAction,
 } from "react";
 import { useOutletContext } from "react-router-dom";
-import { listCredentials } from "./api/client";
+import { ApiError, listCredentials } from "./api/client";
 import type {
   CredentialsPublicStatus,
   MediaKind,
@@ -65,13 +65,16 @@ export function useAccounts() {
       if (current !== seq.current) return;
       setAccounts(data);
       setError("");
+      return data;
     } catch (err) {
       if (current !== seq.current) return;
       setAccounts([]);
       setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível verificar as contas.",
+        err instanceof ApiError && err.status === 401
+          ? "Abra o PulsePost novamente com sua conta do Grok Build."
+          : err instanceof Error
+            ? err.message
+            : "Não foi possível verificar as contas.",
       );
     } finally {
       if (current === seq.current) setLoading(false);
@@ -80,9 +83,15 @@ export function useAccounts() {
   useEffect(() => {
     void reload();
     window.addEventListener("online", reload);
+    // Back from a provider via the browser's back/forward cache.
+    const resume = (e: PageTransitionEvent) => {
+      if (e.persisted) void reload();
+    };
+    window.addEventListener("pageshow", resume);
     return () => {
       seq.current++;
       window.removeEventListener("online", reload);
+      window.removeEventListener("pageshow", resume);
     };
   }, [reload]);
   return { accounts, error, loading, reload };

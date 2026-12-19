@@ -1,127 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { disconnect, getAuthUrl } from "../api/client";
-import { CheckMarkIcon, CopyIcon, ShieldCheckIcon } from "../components/Icons";
+import { disconnect } from "../api/client";
+import { CheckMarkIcon, ShieldCheckIcon } from "../components/Icons";
+import { ConnectButton, guide } from "../components/AccountConnection";
 import { NetworkIcon } from "../components/NetworkIcon";
 import { useAccounts, useStudio } from "../studio";
-import {
-  networks,
-  NETWORK_LABELS,
-  type CredentialsPublicStatus,
-  type SocialNetwork,
-} from "../types";
-
-const guide = {
-  youtube: {
-    provider: "Google",
-    subtitle: "Vídeos e Shorts",
-    console: "https://console.cloud.google.com/apis/credentials",
-    info: "Escolha a conta Google que administra o canal.",
-    steps:
-      "Ative a YouTube Data API v3 no Google Cloud, configure a tela de consentimento e crie um cliente OAuth do tipo Aplicativo da Web.",
-  },
-  instagram: {
-    provider: "Facebook",
-    subtitle: "Reels · Fotos manuais",
-    console: "https://developers.facebook.com/apps/",
-    info: "Use uma conta profissional vinculada a uma Página do Facebook.",
-    steps:
-      "Na Meta, configure o Facebook Login for Business com token de usuário e as permissões instagram_basic, instagram_content_publish, pages_show_list e pages_read_engagement. Use o ID e o segredo do app Meta e o ID da configuração.",
-  },
-  tiktok: {
-    provider: "TikTok",
-    subtitle: "Vídeos · Fotos manuais",
-    console: "https://developers.tiktok.com/apps/",
-    info: "O envio direto depende das permissões da sua conta e do app.",
-    steps:
-      "Habilite Login Kit para Web e Content Posting API no TikTok for Developers. Solicite user.info.basic e video.publish.",
-  },
-  pinterest: {
-    provider: "Pinterest",
-    subtitle: "Pins de imagem · Vídeos manuais",
-    console: "https://developers.pinterest.com/apps/",
-    info: "Escolha uma pasta para publicar suas imagens como Pins.",
-    steps:
-      "Cadastre o aplicativo em My apps com uma conta comercial. Após a aprovação, abra Manage para obter App ID e App secret e configurar o retorno.",
-  },
-};
-
-function Setup({
-  account,
-  reload,
-}: {
-  account: CredentialsPublicStatus;
-  reload: () => void;
-}) {
-  const [copy, setCopy] = useState("Copiar");
-  const help = guide[account.network];
-  return (
-    <div
-      className="setup"
-      role="region"
-      aria-label={`Ativar ${NETWORK_LABELS[account.network]}`}
-    >
-      <strong>Antes do primeiro login</strong>
-      <p>
-        O responsável pelo PulsePost precisa cadastrar o aplicativo nesta rede
-        uma vez. Depois, basta autorizar seu perfil pelo site oficial.
-      </p>
-      <ol>
-        <li>
-          {help.steps}{" "}
-          <a href={help.console} target="_blank" rel="noreferrer">
-            Abrir painel do {help.provider} ↗
-          </a>
-        </li>
-        <li>
-          Cadastre o endereço de retorno:
-          <div className="callback">
-            <code>{account.redirectUri}</code>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(account.redirectUri);
-                  setCopy("Copiado");
-                } catch {
-                  setCopy("Selecione o endereço para copiar");
-                }
-              }}
-            >
-              <CopyIcon />
-              {copy}
-            </button>
-          </div>
-        </li>
-        <li>
-          Salve as chaves do aplicativo em{" "}
-          <a
-            href="https://cursor.com/dashboard/apps/security/secrets"
-            target="_blank"
-            rel="noreferrer"
-          >
-            App Secrets ↗
-          </a>
-          . Não use sua senha pessoal.
-          <div className="keys">
-            {account.missingKeys.map((k) => (
-              <code key={k}>{k}</code>
-            ))}
-          </div>
-        </li>
-      </ol>
-      <button className="btn btn-primary" onClick={reload}>
-        Verificar configuração
-      </button>
-      <Link className="manage" to="/">
-        Continuar no modo manual
-      </Link>
-    </div>
-  );
-}
+import { networks, NETWORK_LABELS, type SocialNetwork } from "../types";
 
 export function CredentialsPage() {
-  const { accounts, error, loading, reload } = useAccounts();
+  const state = useAccounts();
+  const { accounts, error, loading, reload } = state;
   const { draft } = useStudio();
   const hasDraft = !!(
     draft.media ||
@@ -130,14 +18,12 @@ export function CredentialsPage() {
     draft.selected.length
   );
   const [params] = useSearchParams();
-  const [open, setOpen] = useState<string | null>(params.get("rede"));
+  const open = params.get("rede");
   const [busy, setBusy] = useState<SocialNetwork | null>(null);
   const [issue, setIssue] = useState("");
-  const [login, setLogin] = useState<{
-    network: SocialNetwork;
-    url: string;
-  } | null>(null);
-  const [result] = useState(() => new URLSearchParams(location.search));
+  const [result, setResult] = useState(
+    () => new URLSearchParams(location.search),
+  );
   const returned = accounts.find((a) => a.network === result.get("network"));
   const oauth = result.get("oauth");
   useEffect(() => {
@@ -154,26 +40,19 @@ export function CredentialsPage() {
         .getElementById(`connect-${open}`)
         ?.scrollIntoView({ block: "start" });
   }, [open, loading]);
-  async function act(n: SocialNetwork, remove = false) {
+  async function remove(n: SocialNetwork) {
     if (
-      remove &&
       !window.confirm(
         `Desconectar ${NETWORK_LABELS[n]}? Os agendamentos desta conta não serão enviados.`,
       )
     )
       return;
     setIssue("");
-    setLogin(null);
+    setResult(new URLSearchParams());
     setBusy(n);
     try {
-      if (remove) {
-        await disconnect(n);
-        await reload();
-      } else {
-        const { url } = await getAuthUrl(n);
-        if (hasDraft) setLogin({ network: n, url });
-        else window.location.assign(url);
-      }
+      await disconnect(n);
+      await reload();
     } catch (e) {
       setIssue(
         e instanceof Error ? e.message : "Não foi possível alterar a conexão.",
@@ -183,7 +62,7 @@ export function CredentialsPage() {
     }
   }
   function refresh() {
-    setLogin(null);
+    setResult(new URLSearchParams());
     setIssue("");
     void reload();
   }
@@ -199,18 +78,27 @@ export function CredentialsPage() {
           {loading
             ? "Verificando…"
             : error
-              ? "Sem conexão"
+              ? "Status não verificado"
               : `${accounts.filter((a) => a.connected).length} de ${networks.length} conectadas`}
         </div>
       </div>
       <p className="hint">
-        Conecte uma rede para publicar direto. Se ela ainda não estiver
-        configurada, toque em Conectar para ver o passo a passo.
+        {accounts.some((a) => !a.configured)
+          ? "Configure a rede uma vez. Depois, toque em Conectar para escolher sua conta no site oficial."
+          : "Escolha uma rede e autorize o PulsePost no site oficial. Não pedimos sua senha."}
       </p>
-      {(issue || error) && (
+      {issue && (
         <p className="toast error" role="alert">
-          {issue || error}
+          {issue}
         </p>
+      )}
+      {error && !loading && (
+        <div className="toast error row" role="alert">
+          <span>Não foi possível consultar suas contas. {error}</span>
+          <button type="button" className="btn btn-secondary" onClick={refresh}>
+            Atualizar contas
+          </button>
+        </div>
       )}
       {returned &&
         oauth &&
@@ -236,7 +124,6 @@ export function CredentialsPage() {
           const help = guide[n];
           const configured = account?.configured;
           const connected = account?.connected;
-          const expanded = open === n && !configured && !!account;
           return (
             <article
               key={n}
@@ -257,74 +144,33 @@ export function CredentialsPage() {
                   {loading
                     ? "Verificando"
                     : !account
-                      ? "Indisponível"
+                      ? "Não verificada"
                       : connected
                         ? account.canPublish
                           ? "Conectada"
                           : "Manual"
-                        : account.needsReconnect
-                          ? "Reconectar"
-                          : configured
-                            ? "Desconectada"
-                            : "Falta ativar"}
+                        : !configured
+                          ? "Configuração pendente"
+                          : account.needsReconnect
+                            ? "Acesso expirado"
+                            : "Pronta para conectar"}
                 </span>
               </div>
               <p className="cred-desc">
                 {account?.name ? <strong>{account.name}</strong> : help.info}
               </p>
               <div className="row cred-actions">
-                <button
-                  className={`btn ${connected || expanded ? "btn-secondary" : "btn-primary"}`}
-                  disabled={!!busy || loading}
-                  aria-expanded={account && !configured ? expanded : undefined}
-                  onClick={() =>
-                    !account
-                      ? refresh()
-                      : configured
-                        ? act(n)
-                        : setOpen(expanded ? null : n)
-                  }
-                >
-                  {busy === n
-                    ? "Aguarde…"
-                    : !account && !loading
-                      ? "Tentar novamente"
-                      : expanded
-                        ? "Fechar instruções"
-                        : account?.connectionId
-                          ? `Reconectar ${NETWORK_LABELS[n]}`
-                          : `Conectar ${NETWORK_LABELS[n]}`}
-                </button>
+                <ConnectButton network={n} state={state} disabled={!!busy} />
                 {account?.connectionId && (
                   <button
                     className="btn btn-danger"
-                    disabled={!!busy}
-                    onClick={() => act(n, true)}
+                    disabled={!!busy || loading}
+                    onClick={() => remove(n)}
                   >
-                    Desconectar
+                    {busy === n ? "Desconectando…" : "Desconectar"}
                   </button>
                 )}
               </div>
-              {expanded && <Setup account={account} reload={refresh} />}
-              {login?.network === n && (
-                <div className="setup">
-                  <p>
-                    Para preservar seu rascunho, entre em outra aba. Depois
-                    volte aqui e atualize a conexão.
-                  </p>
-                  <a
-                    className="manage"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={login.url}
-                  >
-                    Entrar com {help.provider} ↗
-                  </a>
-                  <button className="btn btn-secondary" onClick={refresh}>
-                    Atualizar conexão
-                  </button>
-                </div>
-              )}
             </article>
           );
         })}
@@ -333,13 +179,15 @@ export function CredentialsPage() {
         <Link className="manage" to="/">
           {hasDraft ? "Voltar à publicação" : "Criar publicação"}
         </Link>
-        <button
-          className="btn btn-secondary"
-          disabled={loading}
-          onClick={refresh}
-        >
-          Atualizar contas
-        </button>
+        {!error && (
+          <button
+            className="btn btn-secondary"
+            disabled={loading}
+            onClick={refresh}
+          >
+            Atualizar contas
+          </button>
+        )}
       </div>
     </main>
   );

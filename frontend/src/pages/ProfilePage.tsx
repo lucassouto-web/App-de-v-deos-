@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getProfile, savePreferences } from "../api/client";
+import { ConnectButton } from "../components/AccountConnection";
 import { NetworkIcon } from "../components/NetworkIcon";
 import { useAccounts, useStudio } from "../studio";
 import {
@@ -17,7 +18,8 @@ export function ProfilePage() {
   const value = edit ?? settings;
   const [identity, setIdentity] = useState<Profile | null>(null);
   const [identityError, setIdentityError] = useState(false);
-  const { accounts, error, loading } = useAccounts();
+  const state = useAccounts();
+  const { accounts, error, loading, reload } = state;
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -82,13 +84,30 @@ export function ProfilePage() {
             Acesso pelo Grok Build. Alterar o nome aqui não modifica suas redes.
           </p>
           <h3>Minhas contas</h3>
-          {error && (
-            <p role="alert" className="toast error">
-              {error}
-            </p>
+          {error && !loading && (
+            <div role="alert" className="toast error">
+              Não foi possível consultar as contas. {error}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={reload}
+              >
+                Atualizar contas
+              </button>
+            </div>
           )}
           {networks.map((n) => {
             const a = accounts.find((account) => account.network === n);
+            if (!a?.connected)
+              return (
+                <ConnectButton
+                  key={n}
+                  network={n}
+                  state={state}
+                  surface="profile"
+                  dirty={!!edit}
+                />
+              );
             return (
               <Link
                 className="account-link"
@@ -97,16 +116,7 @@ export function ProfilePage() {
               >
                 <NetworkIcon network={n} size="sm" />
                 {NETWORK_LABELS[n]}
-                <span>
-                  {loading
-                    ? "…"
-                    : a?.connected
-                      ? a.name || "Conectada"
-                      : a?.needsReconnect
-                        ? "Reconectar"
-                        : "Conectar"}
-                </span>{" "}
-                ›
+                <span>{a.name || "Gerenciar"}</span> ›
               </Link>
             );
           })}

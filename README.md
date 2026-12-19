@@ -4,7 +4,9 @@ Escolha Vídeo ou Imagem, escreva o título e a legenda e marque os destinos em 
 
 ## Ativar as contas
 
-Abra **Contas → Conectar na rede escolhida**. Configure cada aplicativo no painel da plataforma e salve as credenciais **do aplicativo**, não da conta pessoal, em [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets). Não coloque valores no GitHub, no chat ou em variáveis `VITE_`. Cada rede pode ser habilitada separadamente.
+Em **Contas** ou **Perfil**, escolha uma rede. **Configurar** mostra a ativação inicial; **Conectar** abre o login oficial quando a rede está pronta. Se houver um rascunho ou uma edição, abra o link de login em outra aba e volte à original. A consulta das contas não inicia o login. Se ela falhar, **Atualizar contas** refaz a consulta e **Ver opções** mantém o guia e o acesso ao login disponíveis.
+
+Para ativar uma rede, cadastre o PulsePost no painel da plataforma e salve as credenciais **do aplicativo**, não da conta pessoal, em [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets). Não coloque valores no GitHub, no chat ou em variáveis `VITE_`. Cada rede pode ser habilitada separadamente.
 
 | Rede e painel | Configuração | URI de redirecionamento exata |
 |---|---|---|
@@ -42,9 +44,9 @@ npm run build
 npm test            # o mesmo que npm test --prefix frontend
 ```
 
-Sem as chaves de uma rede, a aba Contas mostra quais variáveis faltam (somente os nomes) ao tocar em Conectar. A seleção de redes funciona mesmo sem login. As migrações em `frontend/migrations/` rodam sozinhas no PGlite local e, em produção, no `npm run build` quando há `DATABASE_URL`. Para recomeçar o banco local, pare o servidor e apague `backend/.pglite/`.
+Sem as chaves de uma rede, a aba Contas mostra quais variáveis faltam (somente os nomes) ao tocar em Configurar. A seleção de redes funciona mesmo sem login. As migrações em `frontend/migrations/` rodam sozinhas no PGlite local e, em produção, no `npm run build` quando há `DATABASE_URL`. Para recomeçar o banco local, pare o servidor e apague `backend/.pglite/`.
 
-Interface: `http://localhost:5173`. A API local escuta em `127.0.0.1:3001`; o Vite encaminha `/api`. Para OAuth local, cadastre a URI exibida em Contas se o provedor aceitar localhost. Em produção, publique a pasta `frontend/` com identidade privada e Postgres. Se o domínio mudar, atualize a origem em `frontend/server/accounts.ts` e os cadastros.
+Interface: `http://localhost:5173`. A API local escuta em `127.0.0.1:3001`; o Vite encaminha `/api`. Para OAuth local, cadastre a URI exibida em Contas se o provedor aceitar localhost. Em produção, publique a pasta `frontend/` com identidade privada e Postgres. Se o domínio mudar, atualize `publishedOrigin` em `frontend/src/types.ts` e os cadastros.
 
 ```text
 backend/src/index.ts     servidor e temporizador locais

@@ -1,3 +1,4 @@
+import { networks } from "../types";
 import type {
   Board,
   CreatorInfo,
@@ -70,8 +71,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 const retryable = (error: unknown) =>
   error instanceof ApiError &&
   (error.status === 0 || error.status === 429 || error.status >= 500);
-const sleep = (ms: number) =>
-  new Promise((resolve) => window.setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Must match the server's part size: it accepts exactly min(size - received, 3 MiB).
 const CHUNK = 3 * 1024 * 1024;
@@ -183,11 +183,30 @@ export async function removeFromQueue(id: string): Promise<void> {
 }
 
 export async function listCredentials(): Promise<CredentialsPublicStatus[]> {
-  const response = await request<CredentialsPublicStatus[]>(
-    "/api/credentials",
-    { signal: AbortSignal.timeout(15000) },
-  );
-  if (!Array.isArray(response) || !response.length)
+  const read = () =>
+    request<CredentialsPublicStatus[]>("/api/credentials", {
+      signal: AbortSignal.timeout(10000),
+      cache: "no-store",
+    });
+  // Only reads can be retried. Repeating a login POST invalidates the first state.
+  const response = await read().catch(async (error) => {
+    if (!retryable(error) || error.status === 429) throw error;
+    await sleep(500);
+    return read();
+  });
+  if (
+    !Array.isArray(response) ||
+    response.length !== networks.length ||
+    !networks.every((n) =>
+      response.some(
+        (a) =>
+          a?.network === n &&
+          typeof a.configured === "boolean" &&
+          typeof a.connected === "boolean" &&
+          Array.isArray(a.missingKeys),
+      ),
+    )
+  )
     throw new ApiError("Não foi possível verificar as conexões.", 502);
   return response;
 }
@@ -249,7 +268,7 @@ export async function getAuthUrl(
 ): Promise<{ url: string }> {
   const { url } = await request<{ url: unknown }>(
     `/api/credentials?network=${network}`,
-    { method: "POST" },
+    { method: "POST", signal: AbortSignal.timeout(15000) },
   );
   return { url: loginUrl(network, url) };
 }
