@@ -2014,6 +2014,50 @@ button:disabled {
 .connection-dialog .callback code {
   min-width: 0;
 }
+.connection-dialog {
+  width: min(640px, 96%);
+}
+.guide > ol {
+  padding-left: 1.4rem;
+}
+.guide > ol > li {
+  padding: 0.65rem 0 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.guide > ol > li::marker {
+  font-weight: 800;
+  color: var(--accent);
+}
+.guide li p {
+  margin: 0.2rem 0 0.35rem;
+}
+.guide ul {
+  margin: 0.25rem 0 0.4rem;
+  padding-left: 1.1rem;
+}
+.guide ul li + li {
+  margin-top: 0.25rem;
+}
+.guide .callback {
+  margin: 0.45rem 0;
+}
+.guide .copy-label {
+  flex-basis: 100%;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.guide-before {
+  margin: 0.8rem 0 0.4rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 11px;
+  background: var(--accent-soft);
+}
+.guide ul.keys {
+  display: grid;
+  list-style: none;
+  padding: 0;
+}
 .setup {
   overflow-wrap: anywhere;
 }
