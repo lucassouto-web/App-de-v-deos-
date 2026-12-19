@@ -13,6 +13,7 @@ import {
   configured,
   exchange,
   refresh,
+  revoke,
   type Network,
   type Account,
 } from "./providers.ts";
@@ -119,11 +120,13 @@ export async function finish(
 }
 
 export async function disconnect(owner: string, network: Network) {
+  const account = await getAccount(owner, network).catch(() => undefined);
   await sql(
     `WITH pending AS (DELETE FROM oauth_attempts WHERE owner=$1 AND network=$2)
     DELETE FROM social_accounts WHERE owner=$1 AND network=$2`,
     [owner, network],
   );
+  if (account) await revoke(network, account);
 }
 
 export async function statuses(
