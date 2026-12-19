@@ -1,4 +1,4 @@
-import { networks } from "../types";
+import { networks } from "../types.js";
 import type {
   Board,
   CreatorInfo,
@@ -8,7 +8,7 @@ import type {
   Publication,
   SocialNetwork,
   MediaAsset,
-} from "../types";
+} from "../types.js";
 
 /** `status` is 0 when the request never got an HTTP response. */
 export class ApiError extends Error {

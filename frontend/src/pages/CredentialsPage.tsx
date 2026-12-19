@@ -83,9 +83,11 @@ export function CredentialsPage() {
         </div>
       </div>
       <p className="hint">
-        {accounts.some((a) => !a.configured)
-          ? "Configure a rede uma vez. Depois, toque em Conectar para escolher sua conta no site oficial."
-          : "Escolha uma rede e autorize o PulsePost no site oficial. Não pedimos sua senha."}
+        {error
+          ? "Você pode consultar as instruções de cada rede em Ver opções."
+          : accounts.some((a) => !a.configured)
+            ? "Configure a rede uma vez. Depois, toque em Conectar para escolher sua conta no site oficial."
+            : "Escolha uma rede e autorize o PulsePost no site oficial. Não pedimos sua senha."}
       </p>
       {issue && (
         <p className="toast error" role="alert">
@@ -158,6 +160,9 @@ export function CredentialsPage() {
               </div>
               <p className="cred-desc">
                 {account?.name ? <strong>{account.name}</strong> : help.info}
+                {connected &&
+                  !account.canPublish &&
+                  " · Sem permissão para envio direto."}
               </p>
               <div className="row cred-actions">
                 <ConnectButton network={n} state={state} disabled={!!busy} />
