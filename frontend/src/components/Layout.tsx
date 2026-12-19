@@ -1,26 +1,65 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
-import { processQueue } from "../api/client";
+import { onQueueRunRequested, processQueue } from "../api/client";
 import { Nav } from "./Nav";
 
+const IDLE_MS = 10_000;
+const MAX_BACKOFF_MS = 120_000;
+
 export function Layout() {
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    let timer: number;
-    async function run() {
-      try {
-        await processQueue();
-        setPaused(false);
-      } catch {
-        setPaused(true);
-      }
-      if (active) timer = window.setTimeout(run, 10000);
+    let running = false;
+    let requested = false;
+    let failures = 0;
+    let timer: number | undefined;
+    function schedule(ms: number) {
+      window.clearTimeout(timer);
+      if (active) timer = window.setTimeout(run, ms);
     }
-    timer = window.setTimeout(run, 500);
+    // The hosted queue only advances while a visible tab calls it; a hidden tab
+    // resumes on visibilitychange instead of being throttled mid-upload.
+    async function run() {
+      if (!active) return;
+      if (running) {
+        requested = true;
+        return;
+      }
+      if (document.visibilityState === "hidden") return;
+      running = true;
+      requested = false;
+      let delay = IDLE_MS;
+      try {
+        const result = await processQueue();
+        failures = 0;
+        if (active) setPaused(null);
+        if (result?.more) delay = 1000;
+      } catch (error) {
+        failures++;
+        delay = Math.min(IDLE_MS * 2 ** failures, MAX_BACKOFF_MS);
+        if (active)
+          setPaused(
+            error instanceof Error ? error.message : "Fila indisponível.",
+          );
+      } finally {
+        running = false;
+      }
+      schedule(requested ? 1000 : delay);
+    }
+    const resume = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", resume);
+    const stopListening = onQueueRunRequested(() => void run());
+    schedule(500);
     return () => {
       active = false;
       window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", resume);
+      stopListening();
     };
   }, []);
   return (
@@ -38,7 +77,7 @@ export function Layout() {
       </header>
       {paused && (
         <p className="toast error" role="alert">
-          Fila indisponível. Tentando reconectar…
+          Fila pausada: {paused} Nova tentativa automática em instantes.
         </p>
       )}
       <Outlet />

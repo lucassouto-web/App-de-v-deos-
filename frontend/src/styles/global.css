@@ -210,6 +210,13 @@ p {
   text-align: center;
 }
 
+.dropzone progress {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  accent-color: var(--accent);
+}
+
 .preview {
   margin-top: 1rem;
   overflow: hidden;

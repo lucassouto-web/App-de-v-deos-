@@ -142,54 +142,61 @@ async function run(owner: string, job: Job, result: NetworkResult) {
   );
 }
 
+export type TickResult = { processed: boolean; more: boolean };
+
 // Claim one destination per invocation. Never retry a write whose result was
 // lost: the remote service may already have created the post.
-export async function tick(owner: string) {
+export async function tick(owner: string): Promise<TickResult> {
   await cleanup(owner);
+  const lock = randomUUID();
   const [job] = await sql<Job>(
     `WITH candidate AS (
     SELECT id,locked_at IS NOT NULL AS interrupted FROM publications
     WHERE owner=$1 AND ${active} AND due_at<=now()
       AND (locked_at IS NULL OR locked_at<now()-interval '10 minutes')
     ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED
-  ) UPDATE publications p SET locked_at=now(),
+  ) UPDATE publications p SET locked_at=now(),lock_id=$2,
     details=jsonb_set(details,'{status}','"processing"')
     FROM candidate WHERE p.id=candidate.id AND p.owner=$1
     RETURNING p.details,p.options,candidate.interrupted`,
-    [owner],
+    [owner, lock],
   );
-  if (!job) return;
+  if (!job) return { processed: false, more: false };
   const { details } = job;
   const results = details.results;
   const target =
     results.find((r) => ["pending", "scheduled"].includes(r.status)) ??
-    results.find((r) => r.status === "processing")!;
-  try {
-    if (job.interrupted)
-      throw new InputError(
-        "Envio interrompido. Confira a rede antes de tentar novamente.",
-      );
-    if (
-      target.status === "processing" &&
-      (!target.externalId ||
-        Date.now() - Date.parse(details.scheduledAt || details.createdAt) >
-          86400000)
-    )
-      throw new InputError(
-        "Sem confirmação. Confira o vídeo na rede antes de tentar novamente.",
-      );
-    const next = await run(owner, job, target);
-    delete target.message;
-    Object.assign(target, next);
-  } catch (error) {
-    delete target.message;
-    target.status = "failed";
-    target.errorLog =
-      error instanceof InputError
-        ? error.message
-        : "Não foi possível confirmar o envio. Confira a conta na rede.";
+    results.find((r) => r.status === "processing");
+  if (target) {
+    try {
+      // Only an upload in flight is unsafe to resume; a status lookup is idempotent.
+      if (job.interrupted && !target.externalId)
+        throw new InputError(
+          "Envio interrompido. Confira a rede antes de tentar novamente.",
+        );
+      if (
+        target.status === "processing" &&
+        (!target.externalId ||
+          Date.now() - Date.parse(details.scheduledAt || details.createdAt) >
+            86400000)
+      )
+        throw new InputError(
+          "Sem confirmação. Confira o vídeo na rede antes de tentar novamente.",
+        );
+      const next = await run(owner, job, target);
+      delete target.message;
+      Object.assign(target, next);
+    } catch (error) {
+      delete target.message;
+      target.status = "failed";
+      target.errorLog =
+        error instanceof InputError
+          ? error.message
+          : "Não foi possível confirmar o envio. Confira a conta na rede.";
+    }
+    target.updatedAt = new Date().toISOString();
   }
-  target.updatedAt = details.updatedAt = new Date().toISOString();
+  details.updatedAt = new Date().toISOString();
   const more = results.some((r) => ["pending", "scheduled"].includes(r.status));
   const processing = more || results.some((r) => r.status === "processing");
   details.status = processing
@@ -199,10 +206,12 @@ export async function tick(owner: string) {
       : results.some((r) => r.status === "manual_required")
         ? "manual_required"
         : "sent";
+  // A worker whose lock expired must not overwrite progress made by the next one.
   await sql(
     `WITH saved AS (
-    UPDATE publications SET details=$3,locked_at=NULL,due_at=now()+$4::interval
-      WHERE owner=$1 AND id=$2 RETURNING video_id
+    UPDATE publications SET details=$3,locked_at=NULL,lock_id=NULL,
+      due_at=now()+$4::interval
+      WHERE owner=$1 AND id=$2 AND lock_id=$6 RETURNING video_id
   ) DELETE FROM videos WHERE owner=$1 AND id IN (SELECT video_id FROM saved) AND $5`,
     [
       owner,
@@ -210,6 +219,8 @@ export async function tick(owner: string) {
       JSON.stringify(details),
       more ? "0 seconds" : "1 minute",
       !processing,
+      lock,
     ],
   );
+  return { processed: true, more };
 }
