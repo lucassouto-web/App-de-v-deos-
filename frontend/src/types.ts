@@ -7,6 +7,15 @@ export const networks = [
 export type SocialNetwork = (typeof networks)[number];
 // Public registration details only. Values are read exclusively on the server.
 export const publishedOrigin = "https://pulsepost.apps.grok.bot";
+// Google rejects apps.grok.bot redirect URIs, so YouTube returns through a
+// static GitHub Pages relay that forwards the query to publishedOrigin.
+export const relayOrigin = "https://lucassouto-web.github.io/App-de-v-deos-";
+export const relayedNetworks: readonly SocialNetwork[] = ["youtube"];
+export function publishedCallback(network: SocialNetwork) {
+  return relayedNetworks.includes(network)
+    ? `${relayOrigin}/oauth/${network}.html`
+    : `${publishedOrigin}/api/oauth/${network}`;
+}
 export const oauthKeys: Record<SocialNetwork, string[]> = {
   youtube: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
   instagram: [

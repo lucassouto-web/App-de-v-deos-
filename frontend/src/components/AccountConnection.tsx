@@ -5,6 +5,7 @@ import { NetworkIcon } from "./NetworkIcon";
 import { useStudio, type useAccounts } from "../studio";
 import {
   oauthKeys,
+  publishedCallback,
   publishedOrigin,
   NETWORK_LABELS,
   type CredentialsPublicStatus,
@@ -16,17 +17,17 @@ const site = publishedOrigin;
 const privacy = `${site}/#/privacidade`;
 const terms = `${site}/#/termos`;
 
+// Text between ** is shown in bold: exact names, fields and buttons.
 type Step = {
   title: string;
-  text: string;
-  items?: string[];
+  items: string[];
   copy?: [string, string][];
-  link?: [string, string];
 };
 type Guide = {
   provider: string;
   subtitle: string;
   info: string;
+  start: [string, string];
   before: string[];
   steps: (redirect: string) => Step[];
   keys: Record<string, string>;
@@ -38,113 +39,98 @@ export const guide: Record<SocialNetwork, Guide> = {
     provider: "Google",
     subtitle: "Vídeos e Shorts",
     info: "Escolha a conta Google que administra o canal.",
+    start: ["Abrir o Google Cloud", "https://console.cloud.google.com/"],
     before: [
-      "Use no computador a mesma conta Google dona do canal do YouTube.",
-      "Não é preciso cartão de crédito nem pagar nada.",
+      "Use o computador e entre com a **mesma conta Google do canal**.",
+      "É grátis. Não precisa de cartão.",
+      "Tudo acontece numa **única aba** do Google Cloud. Use a **barra de pesquisa do topo** para achar cada tela.",
     ],
     steps: (redirect) => [
       {
-        title: "Crie um projeto no Google Cloud",
-        text: "No topo da página, clique no seletor de projetos (ao lado do logo Google Cloud) e depois em “Novo projeto”.",
+        title: "Criar o projeto",
         items: [
-          "Nome do projeto: PulsePost.",
-          "Clique em “Criar” e aguarde a notificação.",
-          "Volte ao seletor e confirme que o projeto PulsePost está selecionado.",
-        ],
-        link: [
-          "Abrir Google Cloud",
-          "https://console.cloud.google.com/projectcreate",
+          "No topo, clique em **Selecionar projeto** e depois em **Novo projeto**.",
+          "Em **Nome do projeto**, digite **PulsePost**.",
+          "Clique em **Criar**. Espere uns segundos até **PulsePost** aparecer no topo.",
         ],
       },
       {
-        title: "Ative a YouTube Data API v3",
-        text: "Abra a biblioteca de APIs, pesquise “YouTube Data API v3”, abra o resultado e clique em “Ativar”.",
-        link: [
-          "Abrir a API",
-          "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
-        ],
-      },
-      {
-        title: "Configure a tela de consentimento",
-        text: "Abra “Google Auth Platform” e clique em “Começar” (em versões antigas: APIs e serviços → Tela de consentimento OAuth).",
+        title: "Ligar a API do YouTube",
         items: [
-          "Informações do app: nome PulsePost e seu e-mail como suporte. Avançar.",
-          "Público: escolha “Externo”. Avançar.",
-          "Dados de contato: seu e-mail. Avançar.",
-          "Marque que concorda com a política e clique em “Criar”.",
-        ],
-        link: [
-          "Abrir Google Auth Platform",
-          "https://console.cloud.google.com/auth/overview",
+          "Na barra de pesquisa do topo, digite **YouTube Data API v3** e abra o resultado.",
+          "Clique em **Ativar**.",
         ],
       },
       {
-        title: "Adicione seu e-mail como usuário de teste",
-        text: "No menu da esquerda, abra “Público”. Em “Usuários de teste”, clique em “Add users”, digite o e-mail Gmail do canal e salve.",
+        title: "Criar a tela de permissão",
         items: [
-          "Sem isso, o Google mostra “Acesso bloqueado” ao conectar.",
-          "Em modo de teste, o Google pode pedir para reconectar após 7 dias. Para evitar, clique em “Publicar app” nessa mesma tela.",
-        ],
-        link: [
-          "Abrir Público",
-          "https://console.cloud.google.com/auth/audience",
+          "Na barra de pesquisa, digite **Google Auth Platform** e abra.",
+          "Clique em **Começar**.",
+          "**Nome do app**: **PulsePost**. **E-mail para suporte**: o seu. Clique em **Próxima**.",
+          "**Público**: marque **Externo**. Clique em **Próxima**.",
+          "**Informações de contato**: o seu e-mail. Clique em **Próxima**.",
+          "Marque **Concordo** e clique em **Continuar** e depois em **Criar**.",
         ],
       },
       {
-        title: "Crie o cliente OAuth",
-        text: "No menu da esquerda, abra “Clientes” e clique em “Criar cliente”.",
+        title: "Liberar o seu e-mail",
         items: [
-          "Tipo de aplicativo: “Aplicativo da Web”.",
-          "Nome: PulsePost.",
-          "Em “URIs de redirecionamento autorizados”, clique em “Adicionar URI” e cole o endereço abaixo, sem espaços e sem barra no final.",
-          "Deixe “Origens JavaScript autorizadas” em branco e clique em “Criar”.",
-        ],
-        copy: [["URI de redirecionamento", redirect]],
-        link: [
-          "Abrir Clientes",
-          "https://console.cloud.google.com/auth/clients",
+          "No menu da esquerda, clique em **Público**.",
+          "Em **Usuários de teste**, clique em **Add users**.",
+          "Digite o **Gmail do seu canal** e clique em **Salvar**.",
         ],
       },
       {
-        title: "Copie o ID e a chave secreta",
-        text: "Uma janela mostra “ID do cliente” e “Chave secreta do cliente”. Copie os dois agora (a chave pode não aparecer de novo; se perder, crie outra no mesmo cliente).",
+        title: "Criar o cliente",
+        items: [
+          "No menu da esquerda, clique em **Clientes** e depois em **Criar cliente**.",
+          "**Tipo de aplicativo**: **Aplicativo da Web**.",
+          "**Nome**: **PulsePost**.",
+          "Em **URIs de redirecionamento autorizados**, clique em **Adicionar URI** e cole o endereço abaixo. Se houver outro endereço do PulsePost, apague-o na **lixeira**.",
+          "Clique em **Criar**.",
+        ],
+        copy: [["Endereço para colar", redirect]],
+      },
+      {
+        title: "Copiar as duas chaves",
+        items: [
+          "Vai abrir uma janela. Copie o **ID do cliente** e a **Chave secreta do cliente** (guarde num bloco de notas).",
+        ],
       },
     ],
     keys: {
-      YOUTUBE_CLIENT_ID:
-        "“ID do cliente” (termina em .apps.googleusercontent.com)",
-      YOUTUBE_CLIENT_SECRET: "“Chave secreta do cliente” (começa com GOCSPX-)",
+      YOUTUBE_CLIENT_ID: "**ID do cliente** (termina em .apps.googleusercontent.com)",
+      YOUTUBE_CLIENT_SECRET: "**Chave secreta do cliente** (começa com GOCSPX-)",
     },
     login:
-      "Se aparecer “O Google não verificou este app”, clique em “Avançado” e em “Acessar PulsePost”. O app é seu, então é seguro. Marque todas as permissões do YouTube.",
+      "Se aparecer **O Google não verificou este app**, clique em **Avançado** e em **Acessar PulsePost**. O app é seu, então é seguro. Marque **todas** as caixas do YouTube. A cada 7 dias o Google pode pedir para conectar de novo.",
   },
   instagram: {
     provider: "Facebook",
     subtitle: "Reels · Fotos manuais",
     info: "Use uma conta profissional vinculada a uma Página do Facebook.",
+    start: ["Abrir a Meta for Developers", "https://developers.facebook.com/apps/"],
     before: [
-      "O Instagram precisa ser conta profissional: no app, Perfil → ☰ → Tipo de conta e ferramentas → Mudar para conta profissional (Criador ou Empresa).",
-      "Ele precisa estar ligado a uma Página do Facebook: na Página, Configurações → Contas vinculadas → Instagram → Conectar.",
-      "Você precisa ser administrador da Página e ter conta de desenvolvedor Meta (é gratuita; o site pede ao entrar).",
+      "Seu Instagram precisa ser **conta profissional** (no app: **Perfil** → **☰** → **Tipo de conta e ferramentas** → **Mudar para conta profissional**).",
+      "Ele precisa estar ligado a uma **Página do Facebook** que você administra.",
+      "Na primeira vez, a Meta pede para você virar **desenvolvedor**. É grátis: só aceitar.",
     ],
     steps: (redirect) => [
       {
-        title: "Crie o app na Meta",
-        text: "Em Meus apps, clique em “Criar app”.",
+        title: "Criar o app",
         items: [
-          "Nome do app: PulsePost; e-mail de contato: o seu. Avançar.",
-          "Caso de uso: escolha “Outro”. Avançar.",
-          "Tipo de app: “Empresa” (Business). Avançar e “Criar app”. Confirme sua senha do Facebook se for pedido.",
+          "Clique em **Criar app**.",
+          "**Nome do app**: **PulsePost**. **E-mail**: o seu. Clique em **Avançar**.",
+          "Em caso de uso, escolha **Outro** e clique em **Avançar**.",
+          "Em tipo de app, escolha **Empresa** e clique em **Criar app**.",
         ],
-        link: ["Abrir Meus apps", "https://developers.facebook.com/apps/"],
       },
       {
-        title: "Preencha o básico do app",
-        text: "No menu da esquerda: Configurações do app → Básico.",
+        title: "Preencher o básico",
         items: [
-          "URL da Política de Privacidade e URL dos Termos de Serviço: cole os endereços abaixo.",
-          "Categoria: “Negócios e páginas” (ou a mais próxima).",
-          "Clique em “Salvar alterações” no fim da página.",
+          "No menu da esquerda: **Configurações do app** → **Básico**.",
+          "Cole os dois endereços abaixo em **URL da Política de Privacidade** e **URL dos Termos de Serviço**.",
+          "Clique em **Salvar alterações**.",
         ],
         copy: [
           ["Política de Privacidade", privacy],
@@ -152,70 +138,64 @@ export const guide: Record<SocialNetwork, Guide> = {
         ],
       },
       {
-        title: "Adicione o Login do Facebook para Empresas",
-        text: "No Painel do app, em “Adicionar produtos”, encontre “Login do Facebook para Empresas” (Facebook Login for Business) e clique em “Configurar”.",
-      },
-      {
-        title: "Cadastre o endereço de retorno",
-        text: "Em Login do Facebook para Empresas → Configurações, cole o endereço abaixo em “URIs de redirecionamento do OAuth válidos” e salve.",
+        title: "Ligar o login",
         items: [
-          "Deixe ligados “Login do OAuth do cliente” e “Login do OAuth na Web”.",
+          "Volte ao **Painel**. Em **Adicionar produtos**, ache **Login do Facebook para Empresas** e clique em **Configurar**.",
+          "Em **Configurações**, cole o endereço abaixo em **URIs de redirecionamento do OAuth válidos**.",
+          "Clique em **Salvar alterações**.",
         ],
-        copy: [["URI de redirecionamento", redirect]],
+        copy: [["Endereço para colar", redirect]],
       },
       {
-        title: "Crie a configuração de login",
-        text: "Em Login do Facebook para Empresas → Configurações (Configurations), clique em “Criar configuração”.",
+        title: "Criar a configuração",
         items: [
-          "Nome: PulsePost. Variação de login: “Geral”.",
-          "Tipo de token de acesso: “Token de acesso do usuário”.",
-          "Ativos: Páginas e contas do Instagram (se perguntado).",
-          "Permissões: marque instagram_basic, instagram_content_publish, pages_show_list e pages_read_engagement.",
-          "Clique em “Criar” e copie o número “ID da configuração”.",
+          "Ainda em **Login do Facebook para Empresas**, abra **Configurações** (Configurations) e clique em **Criar configuração**.",
+          "**Nome**: **PulsePost**. **Tipo de token**: **Token de acesso do usuário**.",
+          "Em permissões, marque **instagram_basic**, **instagram_content_publish**, **pages_show_list** e **pages_read_engagement**.",
+          "Clique em **Criar** e copie o **ID da configuração**.",
         ],
       },
       {
-        title: "Copie o ID e a chave secreta do app",
-        text: "Volte em Configurações do app → Básico. Copie “ID do app” e, em “Chave secreta do app”, clique em “Mostrar” (pede sua senha) e copie.",
+        title: "Copiar as chaves",
         items: [
-          "Enquanto o app está em “Desenvolvimento”, só administradores e testadores do app conseguem conectar, o que basta para a sua conta.",
+          "Volte em **Configurações do app** → **Básico**.",
+          "Copie o **ID do app**.",
+          "Em **Chave secreta do app**, clique em **Mostrar** e copie.",
         ],
       },
     ],
     keys: {
-      INSTAGRAM_CLIENT_ID: "“ID do app” (só números)",
-      INSTAGRAM_CLIENT_SECRET: "“Chave secreta do app”",
-      META_CONFIG_ID: "“ID da configuração” criado no passo 5",
+      INSTAGRAM_CLIENT_ID: "**ID do app** (só números)",
+      INSTAGRAM_CLIENT_SECRET: "**Chave secreta do app**",
+      META_CONFIG_ID: "**ID da configuração**",
     },
     login:
-      "Na janela do Facebook, clique em “Editar acesso” e selecione apenas UMA Página: a que está ligada ao seu Instagram. Deixe todas as permissões ativadas.",
+      "Na janela do Facebook, clique em **Editar acesso** e escolha **só a Página ligada ao seu Instagram**. Deixe todas as permissões ligadas.",
   },
   tiktok: {
     provider: "TikTok",
     subtitle: "Vídeos · Fotos manuais",
     info: "O envio direto depende das permissões da sua conta e do app.",
+    start: ["Abrir o TikTok for Developers", "https://developers.tiktok.com/apps/"],
     before: [
-      "Entre no TikTok for Developers com a mesma conta TikTok que vai publicar.",
-      "Sem a revisão do TikTok, use o modo Sandbox (passo 6). Nele, os vídeos ficam visíveis só para você até o app ser aprovado.",
+      "Entre com a **mesma conta do TikTok** que vai publicar.",
+      "O site é em inglês: os nomes em negrito são exatamente o que aparece na tela.",
+      "Até o TikTok aprovar o app, os vídeos ficam **visíveis só para você**.",
     ],
     steps: (redirect) => [
       {
-        title: "Crie o app",
-        text: "Clique em “Manage apps” e depois em “Connect an app” (ou “Create app”). Escolha conta individual se perguntar.",
-        link: [
-          "Abrir TikTok for Developers",
-          "https://developers.tiktok.com/apps/",
+        title: "Criar o app",
+        items: [
+          "Clique em **Connect an app** (ou **Create app**). Se perguntar, escolha **Individual**.",
         ],
       },
       {
-        title: "Preencha os dados do app",
-        text: "Na página do app, preencha:",
+        title: "Preencher os dados",
         items: [
-          "App icon: qualquer imagem quadrada 1024×1024.",
-          "App name: PulsePost. Category: a mais próxima (ex.: Lifestyle).",
-          "Description: “Publica meus vídeos no TikTok”.",
-          "Terms of Service URL e Privacy Policy URL: cole os endereços abaixo.",
-          "Platforms: marque “Web” e informe o site abaixo.",
+          "**App icon**: qualquer imagem quadrada.",
+          "**App name**: **PulsePost**. **Category**: **Lifestyle**.",
+          "**Description**: **Publica meus vídeos no TikTok**.",
+          "Cole os endereços abaixo em **Terms of Service URL**, **Privacy Policy URL** e, em **Platforms**, marque **Web** e cole o site.",
         ],
         copy: [
           ["Site (Web)", site],
@@ -224,89 +204,95 @@ export const guide: Record<SocialNetwork, Guide> = {
         ],
       },
       {
-        title: "Adicione Login Kit",
-        text: "Em “Products”, clique em “Add products” e adicione “Login Kit”. Na seção Login Kit, em “Redirect URI” (Web), cole o endereço abaixo.",
-        copy: [["Redirect URI", redirect]],
-      },
-      {
-        title: "Adicione Content Posting API",
-        text: "Ainda em “Add products”, adicione “Content Posting API” e ligue a opção “Direct Post”.",
-      },
-      {
-        title: "Confira as permissões (Scopes)",
-        text: "Em “Scopes”, confirme que estão marcados user.info.basic e video.publish. Clique em “Save”.",
-      },
-      {
-        title: "Teste sem esperar a aprovação (Sandbox)",
-        text: "No topo da página do app, troque “Production” por “Sandbox” e clique em “Create Sandbox”.",
+        title: "Ligar o login e a publicação",
         items: [
-          "Repita os passos 3 a 5 dentro do Sandbox (ele tem configuração própria).",
-          "Em “Target Users”, adicione a sua conta do TikTok.",
-          "Use as chaves do Sandbox no próximo passo. Para todos verem os vídeos, depois envie o app para revisão em “Submit for review”.",
+          "Clique em **Add products** e adicione **Login Kit** e **Content Posting API**.",
+          "Em **Login Kit**, cole o endereço abaixo em **Redirect URI**.",
+          "Em **Content Posting API**, ligue **Direct Post**.",
+          "Em **Scopes**, confira **user.info.basic** e **video.publish** e clique em **Save**.",
+        ],
+        copy: [["Endereço para colar", redirect]],
+      },
+      {
+        title: "Usar o modo de teste",
+        items: [
+          "No topo, troque **Production** por **Sandbox** e clique em **Create Sandbox**.",
+          "No Sandbox, repita o passo 3.",
+          "Em **Target Users**, adicione a sua conta do TikTok.",
         ],
       },
       {
-        title: "Copie as chaves",
-        text: "Na página do app (Sandbox ou Production), em “App details” / “Credentials”, copie “Client key” e “Client secret”.",
+        title: "Copiar as chaves",
+        items: [
+          "Ainda no **Sandbox**, copie o **Client key** e o **Client secret**.",
+        ],
       },
     ],
     keys: {
-      TIKTOK_CLIENT_KEY: "“Client key”",
-      TIKTOK_CLIENT_SECRET: "“Client secret”",
+      TIKTOK_CLIENT_KEY: "**Client key**",
+      TIKTOK_CLIENT_SECRET: "**Client secret**",
     },
     login:
-      "Entre com a conta adicionada em Target Users e autorize as permissões solicitadas.",
+      "Entre com a conta que você colocou em **Target Users** e clique em **Authorize**.",
   },
   pinterest: {
     provider: "Pinterest",
     subtitle: "Pins de imagem · Vídeos manuais",
     info: "Escolha uma pasta para publicar suas imagens como Pins.",
+    start: ["Abrir o Pinterest Developers", "https://developers.pinterest.com/apps/"],
     before: [
-      "Use uma conta comercial do Pinterest (gratuita): Configurações → Gerenciamento de conta → Converter para conta comercial.",
-      "Tenha pelo menos uma pasta criada: os Pins são salvos nela.",
-      "O Pinterest revisa o app antes de liberar o acesso. Isso pode levar alguns dias.",
+      "Sua conta precisa ser **comercial** (grátis: **Configurações** → **Gerenciamento de conta** → **Converter para conta comercial**).",
+      "Tenha **pelo menos uma pasta** criada.",
+      "O Pinterest **analisa o app antes de liberar**. Pode levar alguns dias.",
     ],
     steps: (redirect) => [
       {
-        title: "Crie o app",
-        text: "Em My apps, clique em “Connect app” e preencha:",
+        title: "Pedir o app",
         items: [
-          "App name: PulsePost. Description: “Publica minhas imagens como Pins”.",
-          "Company website: o site abaixo. Privacy policy: o endereço abaixo.",
-          "Uso: marque que vai criar Pins na sua própria conta.",
-          "Envie o formulário e aguarde o e-mail de aprovação (Trial access).",
+          "Clique em **Connect app**.",
+          "**App name**: **PulsePost**. **Description**: **Publica minhas imagens como Pins**.",
+          "Cole o site em **Company website** e o endereço de privacidade em **Privacy policy**.",
+          "Envie e espere o **e-mail de aprovação**.",
         ],
         copy: [
-          ["Site", site],
+          ["Company website", site],
           ["Privacy policy", privacy],
         ],
-        link: [
-          "Abrir Pinterest Developers",
-          "https://developers.pinterest.com/apps/",
+      },
+      {
+        title: "Colar o endereço de retorno",
+        items: [
+          "Depois de aprovado, clique em **Manage** no app **PulsePost**.",
+          "Em **Redirect URIs**, cole o endereço abaixo, clique em **Add** e salve.",
         ],
+        copy: [["Endereço para colar", redirect]],
       },
       {
-        title: "Cadastre o endereço de retorno",
-        text: "Depois de aprovado, em My apps clique em “Manage” no PulsePost. Em “Redirect URIs”, cole o endereço abaixo, clique em “Add” e salve.",
-        copy: [["Redirect URI", redirect]],
-      },
-      {
-        title: "Copie o App ID e o App secret",
-        text: "Na mesma página “Manage”, copie o “App id” e clique em “Show” ao lado de “App secret key” para copiar a chave.",
-      },
-      {
-        title: "Se os Pins não forem criados",
-        text: "O acesso inicial (Trial) pode limitar a publicação. Na página do app, clique em “Upgrade access” para solicitar o acesso Standard.",
+        title: "Copiar as chaves",
+        items: [
+          "Na mesma página, copie o **App id**.",
+          "Ao lado de **App secret key**, clique em **Show** e copie.",
+        ],
       },
     ],
     keys: {
-      PINTEREST_CLIENT_ID: "“App id”",
-      PINTEREST_CLIENT_SECRET: "“App secret key”",
+      PINTEREST_CLIENT_ID: "**App id**",
+      PINTEREST_CLIENT_SECRET: "**App secret key**",
     },
     login:
-      "Autorize o acesso ao perfil, às pastas e aos Pins. Ao terminar, clique em “Voltar às contas”.",
+      "Clique em **Give access**. Ao terminar, clique em **Voltar às contas**. Se os Pins não forem criados, peça **Upgrade access** na página do app.",
   },
 };
+
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/\*\*(.+?)\*\*/g)
+        .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
+    </>
+  );
+}
 
 function CopyValue({ label, value }: { label: string; value: string }) {
   const [state, setState] = useState("Copiar");
@@ -340,10 +326,10 @@ function Setup({
   account?: CredentialsPublicStatus;
 }) {
   const help = guide[network];
-  const redirect =
-    account?.redirectUri ?? `${publishedOrigin}/api/oauth/${network}`;
+  const redirect = account?.redirectUri ?? publishedCallback(network);
   const steps = help.steps(redirect);
   const missing = account?.missingKeys ?? oauthKeys[network];
+  const keys = Object.entries(help.keys);
   return (
     <div
       className="setup guide"
@@ -352,15 +338,25 @@ function Setup({
     >
       <strong>Passo a passo: ativar o {NETWORK_LABELS[network]}</strong>
       <p>
-        Faça isso uma única vez, de preferência no computador. Mantenha esta
-        janela aberta e abra os links em outra aba. Você nunca digita sua senha
-        no PulsePost.
+        Faça <strong>uma vez só</strong>, no computador. Deixe esta janela
+        aberta e abra o site abaixo <strong>em outra aba</strong>. Siga os
+        passos na ordem.
       </p>
+      <a
+        className="btn btn-primary guide-start"
+        href={help.start[1]}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {help.start[0]} ↗
+      </a>
       <div className="guide-before">
         <strong>Antes de começar</strong>
         <ul>
           {help.before.map((b) => (
-            <li key={b}>{b}</li>
+            <li key={b}>
+              <Rich text={b} />
+            </li>
           ))}
         </ul>
       </div>
@@ -368,49 +364,62 @@ function Setup({
         {steps.map((step) => (
           <li key={step.title}>
             <strong>{step.title}</strong>
-            <p>{step.text}</p>
-            {step.items && (
-              <ul>
-                {step.items.map((i) => (
-                  <li key={i}>{i}</li>
-                ))}
-              </ul>
-            )}
+            <ul>
+              {step.items.map((i) => (
+                <li key={i}>
+                  <Rich text={i} />
+                </li>
+              ))}
+            </ul>
             {step.copy?.map(([label, value]) => (
               <CopyValue key={label} label={label} value={value} />
             ))}
-            {step.link && (
-              <a href={step.link[1]} target="_blank" rel="noreferrer">
-                {step.link[0]} ↗
-              </a>
-            )}
           </li>
         ))}
         <li>
-          <strong>Salve as chaves no PulsePost</strong>
-          <p>
-            Abra App Secrets. Para cada nome abaixo, clique em adicionar, cole o
-            nome exatamente como está, cole o valor copiado e deixe o app
-            pulsepost selecionado. Não cole as chaves no chat.
-          </p>
-          <ul className="keys">
-            {Object.entries(help.keys).map(([k, from]) => (
-              <li key={k}>
-                <code>{k}</code> {missing.includes(k) ? "→" : "✓ salvo →"}{" "}
-                {from}
-              </li>
-            ))}
+          <strong>Salvar as chaves no PulsePost</strong>
+          <ul>
+            <li>
+              Clique em <strong>Abrir App Secrets</strong> (abre em outra aba).
+            </li>
+            <li>
+              Para cada linha abaixo, clique em <strong>Add</strong>, cole o{" "}
+              <strong>nome</strong> no primeiro campo e a{" "}
+              <strong>chave copiada</strong> no segundo. Deixe o app{" "}
+              <strong>pulsepost</strong> marcado e salve.
+            </li>
+            <li>Nunca cole as chaves aqui no chat.</li>
           </ul>
+          {keys.map(([name, from]) => (
+            <div key={name} className="key-row">
+              <CopyValue
+                label={missing.includes(name) ? "Nome" : "Nome (já salvo ✓)"}
+                value={name}
+              />
+              <span className="hint">
+                Valor: <Rich text={from} />
+              </span>
+            </div>
+          ))}
           <a href={secretsUrl} target="_blank" rel="noreferrer">
             Abrir App Secrets ↗
           </a>
         </li>
         <li>
-          <strong>Volte aqui e conecte</strong>
-          <p>
-            Toque em “Verificar configuração”. Quando aparecer “Conectar”, toque
-            nele e entre na sua conta. {help.login}
-          </p>
+          <strong>Voltar aqui e conectar</strong>
+          <ul>
+            <li>
+              Clique em <strong>Verificar configuração</strong> (no fim desta
+              janela).
+            </li>
+            <li>
+              Quando aparecer <strong>Conectar</strong>, clique e entre na sua
+              conta.
+            </li>
+            <li>
+              <Rich text={help.login} />
+            </li>
+          </ul>
         </li>
       </ol>
     </div>

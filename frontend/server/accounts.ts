@@ -8,6 +8,7 @@ import {
 } from "node:crypto";
 import {
   networks,
+  publishedCallback,
   publishedOrigin,
   type CredentialsPublicStatus,
 } from "../src/types.js";
@@ -36,7 +37,10 @@ export function appOrigin() {
 }
 
 function callback(network: Network) {
-  return new URL(`/api/oauth/${network}`, appOrigin()).href;
+  const origin = appOrigin();
+  return origin === publishedOrigin
+    ? publishedCallback(network)
+    : new URL(`/api/oauth/${network}`, origin).href;
 }
 
 // Derive a distinct key per provider and viewer. A database dump alone cannot

@@ -2053,10 +2053,19 @@ button:disabled {
   border-radius: 11px;
   background: var(--accent-soft);
 }
-.guide ul.keys {
-  display: grid;
-  list-style: none;
-  padding: 0;
+.guide strong {
+  font-weight: 800;
+}
+.guide a.guide-start {
+  margin: 0.4rem 0 0.2rem;
+  color: #fff;
+  text-decoration: none;
+}
+.guide .key-row {
+  margin: 0.5rem 0 0.7rem;
+}
+.guide .key-row .callback {
+  margin-bottom: 0.15rem;
 }
 .setup {
   overflow-wrap: anywhere;

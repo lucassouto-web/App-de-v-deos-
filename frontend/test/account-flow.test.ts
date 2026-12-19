@@ -10,6 +10,7 @@ import { getAuthUrl, listCredentials, loginUrl } from "../src/api/client.js";
 import {
   networks,
   oauthKeys,
+  publishedCallback,
   type CredentialsPublicStatus,
 } from "../src/types.js";
 import { sql } from "../server/db.js";
@@ -53,6 +54,18 @@ test("primeiro acesso não inicia OAuth; falha temporária repete apenas a consu
   await assert.rejects(getAuthUrl("youtube"));
   assert.deepEqual(calls, ["GET", "GET", "POST"]);
   assert.deepEqual(await sql("SELECT * FROM oauth_attempts"), []);
+});
+
+test("YouTube volta pela página aceita pelo Google; as outras redes direto ao app", () => {
+  assert.equal(
+    publishedCallback("youtube"),
+    "https://lucassouto-web.github.io/App-de-v-deos-/oauth/youtube.html",
+  );
+  for (const network of networks.filter((n) => n !== "youtube"))
+    assert.equal(
+      publishedCallback(network),
+      `https://pulsepost.apps.grok.bot/api/oauth/${network}`,
+    );
 });
 
 test("não confunde sessão expirada ou resposta incompleta com contas desconectadas", async (t) => {
