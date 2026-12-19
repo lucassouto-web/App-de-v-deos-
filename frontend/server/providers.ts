@@ -36,9 +36,32 @@ function client(network: Network) {
   };
 }
 
+const keyNames: Record<Network, string[]> = {
+  youtube: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
+  instagram: ["INSTAGRAM_CLIENT_ID", "INSTAGRAM_CLIENT_SECRET", "META_CONFIG_ID"],
+  tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
+};
+const labels: Record<Network, string> = {
+  youtube: "YouTube",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+};
+
+// Names only: values never leave the server.
+export function missingKeys(network: Network) {
+  return keyNames[network].filter((name) => !process.env[name]?.trim());
+}
+
 export function configured(network: Network) {
   const { id, secret, config } = client(network);
   return !!(id && secret && (network !== "instagram" || config));
+}
+
+export function notConfiguredMessage(network: Network) {
+  const missing = missingKeys(network);
+  return `O login do ${labels[network]} ainda não foi configurado no servidor${
+    missing.length ? ` (falta ${missing.join(", ")})` : ""
+  }. Salve as credenciais do aplicativo em App Secrets e atualize a página de Contas.`;
 }
 
 export function authorizationUrl(
