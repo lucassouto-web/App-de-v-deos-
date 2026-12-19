@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { SocialNetwork } from "../src/types.ts";
+import { NETWORK_LABELS as labels, type SocialNetwork } from "../src/types.ts";
 
 export type Network = SocialNetwork;
 export type Account = {
@@ -15,6 +15,8 @@ export class ProviderError extends Error {}
 export const graph = "https://graph.facebook.com/v27.0";
 const google = "https://oauth2.googleapis.com/token";
 const tiktok = "https://open.tiktokapis.com/v2/oauth/token/";
+export const pinterest = "https://api.pinterest.com/v5";
+const pinScopes = ["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write"];
 const upload = "https://www.googleapis.com/auth/youtube.upload";
 const read = "https://www.googleapis.com/auth/youtube.readonly";
 const metaScopes = [
@@ -40,11 +42,7 @@ const keyNames: Record<Network, string[]> = {
   youtube: ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
   instagram: ["INSTAGRAM_CLIENT_ID", "INSTAGRAM_CLIENT_SECRET", "META_CONFIG_ID"],
   tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
-};
-const labels: Record<Network, string> = {
-  youtube: "YouTube",
-  instagram: "Instagram",
-  tiktok: "TikTok",
+  pinterest: ["PINTEREST_CLIENT_ID", "PINTEREST_CLIENT_SECRET"],
 };
 
 // Names only: values never leave the server.
@@ -97,6 +95,10 @@ export function authorizationUrl(
       params.set("scope", "user.info.basic,video.publish");
       params.set("disable_auto_auth", "1");
       return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
+    case "pinterest":
+      params.set("client_id", id);
+      params.set("scope", pinScopes.join(","));
+      return `https://www.pinterest.com/oauth/?${params}`;
   }
 }
 
@@ -135,6 +137,31 @@ const post = (fields: Record<string, string>) => ({
   method: "POST",
   body: new URLSearchParams(fields),
 });
+
+async function pinAccount(fields: Record<string, string>, previous?: Account): Promise<Account> {
+  const {id, secret} = client("pinterest");
+  const token = await call(`${pinterest}/oauth/token`, grant, {
+    ...post({...fields, continuous_refresh: "true"}),
+    headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}` },
+  });
+  const scopes = token.scope?.split(/[,\s]+/);
+  if (!pinScopes.every(s => scopes?.includes(s)))
+    throw new ProviderError("Autorize o acesso ao perfil, às pastas e aos Pins.");
+  const user = await call(`${pinterest}/user_account`, z.object({id: text, username: text}), auth(token.access_token));
+  return {
+    accountId: user.id, name: `@${user.username}`, canPublish: true,
+    accessToken: token.access_token, refreshToken: token.refresh_token || previous?.refreshToken,
+    expiresAt: Date.now() + token.expires_in * 1000,
+  };
+}
+
+export async function boards(account: Account) {
+  const schema = z.object({ items: z.array(z.object({
+    id: z.string().regex(/^\d{1,30}$/), name: text, is_ads_only: z.boolean().optional(),
+  })) });
+  const page = await call(`${pinterest}/boards?page_size=250`, schema, auth(account.accessToken));
+  return page.items.filter(b => !b.is_ads_only).map(({id, name}) => ({id, name}));
+}
 
 async function metaAccount(code: string, redirect: string) {
   const { id, secret } = client("instagram");
@@ -220,6 +247,8 @@ export async function exchange(
     code,
   };
   if (network === "instagram") return metaAccount(code, redirect);
+  if (network === "pinterest")
+    return pinAccount({grant_type: "authorization_code", code, redirect_uri: redirect});
   if (network === "youtube") {
     const token = await call(
       google,
@@ -308,6 +337,8 @@ export async function refresh(
 ): Promise<Account> {
   if (!account.refreshToken || network === "instagram")
     throw new ProviderError("Reconecte a conta.");
+  if (network === "pinterest")
+    return pinAccount({grant_type: "refresh_token", refresh_token: account.refreshToken}, account);
   const { id, secret } = client(network);
   const token = await call(
     network === "youtube" ? google : tiktok,

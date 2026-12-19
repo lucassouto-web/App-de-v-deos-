@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sql } from "./db.ts";
 import { InputError } from "./accounts.ts";
 import { readBody } from "./body.ts";
+import { imageLimit } from "../src/types.ts";
 
 const limit = 3 * 1024 * 1024;
 const quota = 12;
@@ -19,7 +20,7 @@ const metadata = z.object({
     .int()
     .min(12)
     .max(64 * 1024 * 1024),
-  mimeType: z.enum(["video/mp4", "video/quicktime"]),
+  mimeType: z.enum(["video/mp4", "video/quicktime", "image/jpeg", "image/png"]),
 });
 
 export async function cleanup(owner: string) {
@@ -30,6 +31,8 @@ export async function cleanup(owner: string) {
 
 export async function createVideo(owner: string, body: unknown) {
   const video = metadata.parse(body);
+  if (video.mimeType.startsWith("image/") && video.size > imageLimit)
+    throw new InputError("Selecione uma imagem de até 10 MB.");
   await cleanup(owner);
   const id = randomUUID();
   // The unique (owner, slot) index makes the quota hold under concurrent
@@ -44,7 +47,7 @@ export async function createVideo(owner: string, body: unknown) {
   );
   if (!rows.length)
     throw new InputError(
-      "Limite de vídeos em espera. Remova um agendamento ou aguarde.",
+      "Limite de arquivos em espera. Remova um agendamento ou aguarde.",
     );
   return { id, ...video };
 }
@@ -64,8 +67,14 @@ export async function appendPart(
   const bytes = await readBody(request, limit, "Parte muito grande.");
   const length = bytes.length;
   if (!length) throw new InputError("Parte vazia.");
-  if (!offset && bytes.toString("ascii", 4, 8) !== "ftyp")
-    throw new InputError("Selecione um vídeo MP4 ou MOV válido.");
+  if (!offset) {
+    const [file] = await sql<{mime: string}>("SELECT mime FROM videos WHERE owner=$1 AND id=$2", [owner, id]);
+    const valid = file?.mime === "image/png"
+      ? bytes.length >= 33 && bytes.toString("hex",0,8) === "89504e470d0a1a0a" && bytes.toString("latin1",12,16) === "IHDR"
+      : file?.mime === "image/jpeg" ? bytes.toString("hex",0,3) === "ffd8ff"
+      : bytes.toString("latin1", 4, 8) === "ftyp";
+    if (!valid) throw new InputError("O conteúdo do arquivo não corresponde ao formato selecionado.");
+  }
   const rows = await sql(
     `WITH part AS (
       UPDATE videos SET received=received+$4 WHERE owner=$1 AND id=$2 AND received=$3
@@ -107,7 +116,7 @@ export async function readVideo(owner: string, id: string) {
     "SELECT mime,size FROM videos WHERE owner=$1 AND id=$2 AND received=size",
     [owner, id],
   );
-  if (!video) throw new InputError("Vídeo indisponível. Faça um novo envio.");
+  if (!video) throw new InputError("Arquivo indisponível. Faça um novo envio.");
   const parts = await sql<{ bytes: Uint8Array }>(
     "SELECT bytes FROM video_parts WHERE owner=$1 AND video_id=$2 ORDER BY position",
     [owner, id],

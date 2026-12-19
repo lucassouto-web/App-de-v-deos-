@@ -1,6 +1,8 @@
 import type {
+  Board,
   CreatorInfo,
   CredentialsPublicStatus,
+  Preferences,
   Profile,
   Publication,
   SocialNetwork,
@@ -80,6 +82,8 @@ export function videoMime(file: File) {
   const extension = file.name.split(".").pop()?.toLowerCase();
   if (extension === "mp4" || extension === "m4v") return "video/mp4";
   if (extension === "mov") return "video/quicktime";
+  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
+  if (extension === "png") return "image/png";
   return "";
 }
 
@@ -154,6 +158,9 @@ export async function createPublication(input: {
   tiktokPrivacy?: string;
   tiktokConsent?: boolean;
   tiktokManual?: boolean;
+  manualNetworks?: SocialNetwork[];
+  boardId?: string;
+  altText?: string;
 }): Promise<Publication> {
   return request<Publication>("/api/publications", {
     method: "POST",
@@ -177,7 +184,11 @@ export async function removeFromQueue(id: string): Promise<void> {
 }
 
 export async function listCredentials(): Promise<CredentialsPublicStatus[]> {
-  return request<CredentialsPublicStatus[]>("/api/credentials");
+  return request<CredentialsPublicStatus[]>("/api/credentials", {signal: AbortSignal.timeout(15000)});
+}
+
+export function listBoards(connection: string): Promise<Board[]> {
+  return request(`/api/credentials?boards=1&connection=${encodeURIComponent(connection)}`);
 }
 
 /** `more` means another destination is due right away. */
@@ -209,6 +220,7 @@ const loginHosts: Record<SocialNetwork, string> = {
   youtube: "accounts.google.com",
   instagram: "www.facebook.com",
   tiktok: "www.tiktok.com",
+  pinterest: "www.pinterest.com",
 };
 
 // The page navigates to this address, so never follow anything other than the
@@ -237,4 +249,14 @@ export async function getAuthUrl(
 
 export function getProfile(): Promise<Profile> {
   return request("/api/me");
+}
+
+export function getPreferences(): Promise<Preferences> {
+  return request("/api/me?preferences=1");
+}
+
+export function savePreferences(settings: Preferences): Promise<Preferences> {
+  return request("/api/me", {
+    method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(settings)
+  });
 }

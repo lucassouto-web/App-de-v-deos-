@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Publication, NetworkResult } from "../src/types.ts";
+import { delivery, NETWORK_LABELS, type Publication, type NetworkResult } from "../src/types.ts";
 import { getAccount, InputError, networks, statuses } from "./accounts.ts";
 import { sql } from "./db.ts";
 import { publish, checkStatus } from "./publish.ts";
@@ -13,10 +13,13 @@ const submission = z.object({
   networks: z
     .array(z.enum(networks))
     .min(1)
-    .max(3)
+    .max(networks.length)
     .refine((v) => new Set(v).size === v.length),
   connections: z.partialRecord(z.enum(networks), z.uuid().nullable()),
-  duration: z.number().positive(),
+  duration: z.number().nonnegative(),
+  manualNetworks: z.array(z.enum(networks)).max(networks.length).optional(),
+  boardId: z.string().regex(/^\d{1,30}$/).optional(),
+  altText: z.string().trim().max(500).optional(),
   scheduledAt: z.iso.datetime().nullish(),
   youtubePrivacy: z.enum(["private", "unlisted", "public"]),
   tiktokPrivacy: z.string().max(60).optional(),
@@ -37,12 +40,29 @@ export async function enqueue(owner: string, body: unknown) {
       Date.parse(scheduledAt) > Date.now() + 30 * 86400000)
   )
     throw new InputError("Escolha um horário futuro nos próximos 30 dias.");
+  const [video] = await sql<{ filename: string; mime: string }>(
+    `SELECT filename,mime FROM videos
+    WHERE id=$1 AND owner=$2 AND received=size AND expires_at>now()`,
+    [input.videoId, owner],
+  );
+  if (!video) throw new InputError("Envie o arquivo completo antes de publicar.");
+  const kind = video.mime.startsWith("image/") ? "image" : "video";
+  if ((kind === "video") !== (input.duration > 0))
+    throw new InputError("A duração não corresponde ao tipo de arquivo.");
   const accounts = await statuses(owner);
   let manual = false;
   for (const network of input.networks) {
     const account = accounts.find((a) => a.network === network)!;
+    const mode = delivery(network, kind, account.canPublish);
+    if (mode === "unsupported") throw new InputError("O YouTube aceita apenas vídeos neste estúdio.");
+    // A manual choice must never silently turn into an API call after reconnect.
+    if (input.manualNetworks?.includes(network)) continue;
     if (account.connectionId !== input.connections[network])
       throw new InputError("A conta mudou. Recarregue e confirme as redes.");
+    if (mode !== "direct" && !(network === "tiktok" && kind === "video"))
+      throw new InputError(`Envio direto indisponível para ${NETWORK_LABELS[network]}. Confira o formato e a conexão.`);
+    if (network === "pinterest" && (!input.boardId || input.caption.length > 800))
+      throw new InputError("Escolha a pasta e use até 800 caracteres na descrição do Pin.");
     if (network === "tiktok") {
       manual = !account.canPublish || input.tiktokManual === true;
       if (!manual && (!input.tiktokPrivacy || !input.tiktokConsent))
@@ -52,17 +72,11 @@ export async function enqueue(owner: string, body: unknown) {
     } else if (!account.canPublish)
       throw new InputError("Conecte a conta na aba Contas antes de publicar.");
   }
-  const [video] = await sql<{ filename: string }>(
-    `SELECT filename FROM videos
-    WHERE id=$1 AND owner=$2 AND received=size AND expires_at>now()`,
-    [input.videoId, owner],
-  );
-  if (!video)
-    throw new InputError("Envie um vídeo completo antes de publicar.");
   const status = scheduledAt ? "scheduled" : "pending";
   const details: Publication = {
     id: randomUUID(),
     videoId: input.videoId,
+    kind,
     title: input.title || video.filename.slice(0, 100),
     caption: input.caption,
     networks: input.networks,
@@ -92,7 +106,7 @@ export async function enqueue(owner: string, body: unknown) {
     ],
   );
   if (!saved.length)
-    throw new InputError("Este vídeo já foi colocado na fila.");
+    throw new InputError("Este arquivo já foi colocado na fila.");
   return details;
 }
 
@@ -120,12 +134,10 @@ export async function cancel(owner: string, id: string | null) {
 async function run(owner: string, job: Job, result: NetworkResult) {
   const { network, externalId } = result;
   const { options, details } = job;
-  if (network === "tiktok" && options.manual) {
+  if (options.manualNetworks?.includes(network) || (network === "tiktok" && options.manual)) {
     return {
       status: "manual_required" as const,
-      manualInstructions: `Abra o TikTok ou tiktok.com/upload, selecione o vídeo original, confira a privacidade e publique.${
-        details.caption ? ` Legenda: ${details.caption}` : ""
-      }`,
+      manualInstructions: `Abra o ${NETWORK_LABELS[network]}, selecione ${details.kind === "image" ? "a imagem" : "o vídeo"} original, confira a legenda e a privacidade e publique.`,
     };
   }
   const account = await getAccount(
@@ -183,7 +195,7 @@ export async function tick(owner: string): Promise<TickResult> {
             86400000)
       )
         throw new InputError(
-          "Sem confirmação. Confira o vídeo na rede antes de tentar novamente.",
+          "Sem confirmação. Confira a publicação na rede antes de tentar novamente.",
         );
       const next = await run(owner, job, target);
       delete target.message;

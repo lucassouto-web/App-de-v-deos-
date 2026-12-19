@@ -1,4 +1,27 @@
-export type SocialNetwork = "youtube" | "instagram" | "tiktok";
+export const networks = ["youtube", "instagram", "tiktok", "pinterest"] as const;
+export type SocialNetwork = (typeof networks)[number];
+export type MediaKind = "video" | "image";
+export const imageLimit = 10 * 1024 * 1024;
+
+// Images on Instagram and TikTok require externally accessible media URLs.
+// Private uploads stay private: never pass these files to a video endpoint.
+export function delivery(network: SocialNetwork, kind: MediaKind, authorized: boolean) {
+  if (kind === "image" && network === "youtube") return "unsupported";
+  if (!authorized || (kind === "image") !== (network === "pinterest")) return "manual";
+  return "direct";
+}
+
+export interface Preferences {
+  displayName: string;
+  media: MediaKind;
+  signature: string;
+  youtubePrivacy: "private" | "unlisted" | "public";
+  confirm: boolean;
+}
+export const defaults: Preferences = {
+  displayName: "", media: "video", signature: "", youtubePrivacy: "private", confirm: true,
+};
+export interface Board { id: string; name: string }
 
 export type PublicationStatus =
   | "pending"
@@ -28,6 +51,7 @@ export interface NetworkResult {
 export interface Publication {
   id: string;
   videoId: string;
+  kind?: MediaKind;
   title: string;
   caption: string;
   networks: SocialNetwork[];
@@ -68,6 +92,7 @@ export const NETWORK_LABELS: Record<SocialNetwork, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
   tiktok: "TikTok",
+  pinterest: "Pinterest",
 };
 
 export const STATUS_LABELS: Record<PublicationStatus, string> = {

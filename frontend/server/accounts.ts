@@ -6,7 +6,7 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto";
-import type { CredentialsPublicStatus } from "../src/types.ts";
+import { networks, type CredentialsPublicStatus } from "../src/types.ts";
 import { sql } from "./db.ts";
 import {
   authorizationUrl,
@@ -20,7 +20,7 @@ import {
   type Account,
 } from "./providers.ts";
 
-export const networks = ["youtube", "instagram", "tiktok"] as const;
+export { networks };
 export class InputError extends Error {}
 type Row = { network: Network; connection_id: string; sealed: string };
 
