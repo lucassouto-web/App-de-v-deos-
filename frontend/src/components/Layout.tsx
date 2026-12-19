@@ -32,8 +32,8 @@ export function Layout() {
           </div>
           <p className="hero-line">Um vídeo, três redes.</p>
         </div>
-        <Link to="/credenciais" className="btn btn-secondary">
-          Minhas contas
+        <Link to="/perfil" className="btn btn-secondary">
+          Perfil
         </Link>
       </header>
       {paused && (
@@ -42,6 +42,11 @@ export function Layout() {
         </p>
       )}
       <Outlet />
+      <footer className="app-footer">
+        <Link to="/privacidade">Privacidade</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/termos">Termos de Uso</Link>
+      </footer>
       <Nav />
     </div>
   );
